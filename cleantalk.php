@@ -4,7 +4,7 @@
   Plugin Name: Anti-Spam by CleanTalk
   Plugin URI: https://cleantalk.org
   Description: Max power, all-in-one, no Captcha, premium anti-spam plugin. No comment spam, no registration spam, no contact spam, protects any WordPress forms.
-  Version: 6.92
+  Version: 6.93
   Author: CleanTalk - Anti-Spam Protection <welcome@cleantalk.org>
   Author URI: https://cleantalk.org
   Text Domain: cleantalk-spam-protect
@@ -33,6 +33,7 @@ use Cleantalk\ApbctWP\Firewall\FirewallBypass;
 use Cleantalk\ApbctWP\Firewall\SFW;
 use Cleantalk\ApbctWP\Firewall\SFWUpdateHelper;
 use Cleantalk\ApbctWP\Helper;
+use Cleantalk\ApbctWP\HTTP\CDNHeadersChecker;
 use Cleantalk\ApbctWP\RemoteCalls;
 use Cleantalk\ApbctWP\RequestParameters\RequestParameters;
 use Cleantalk\ApbctWP\RequestParameters\SubmitTimeHandler;
@@ -156,10 +157,6 @@ if ( defined('CLEANTALK_SERVER') ) {
     define('APBCT_MODERATE_URL', 'https://moderate.cleantalk.org'); // Api URL
 }
 
-if ( ! defined('APBCT_BOT_DETECTOR_SCRIPT_URL') ) {
-    define('APBCT_BOT_DETECTOR_SCRIPT_URL', BotDetectorService::getWrapperUrl());
-}
-
 /**
  * Require base classes.
  */
@@ -188,6 +185,11 @@ $apbct->plugin_name      = $apbct->network_settings['multisite__white_label__plu
 $apbct->api_key          = ! APBCT_WPMS || $apbct->allow_custom_key || $apbct->white_label ? $apbct->settings['apikey'] : $apbct->network_settings['apikey'];
 $apbct->key_is_ok        = ! APBCT_WPMS || $apbct->allow_custom_key || $apbct->white_label ? $apbct->data['key_is_ok'] : $apbct->network_data['key_is_ok'];
 $apbct->moderate         = ! APBCT_WPMS || $apbct->allow_custom_key || $apbct->white_label ? $apbct->data['moderate'] : $apbct->network_data['moderate'];
+
+if ( ! defined('APBCT_BOT_DETECTOR_SCRIPT_URL') ) {
+    define('APBCT_BOT_DETECTOR_SCRIPT_URL', BotDetectorService::getWrapperUrl());
+}
+
 // Init counter
 $apbct->data['user_counter']['since'] = isset($apbct->data['user_counter']['since'])
     ? $apbct->data['user_counter']['since']
@@ -1128,6 +1130,38 @@ add_action('apbct_sfw_update__init', 'apbct_sfw_update__init');
 
 
 /**
+ * Parse CDN checker self request to find CDN headers. Called by the cdn_check remote call.
+ *
+ * @return array
+ */
+function apbct_cdn_checker__parse_request()
+{
+    global $apbct;
+
+    if ( ! empty($apbct->settings['misc__get_ip__cdn_auto_self_check']) ) {
+        return CDNHeadersChecker::check();
+    }
+
+    return array('error' => 'CDN checker disabled');
+}
+
+/**
+ * Send the self request to find CDN headers. Cron task handler.
+ *
+ * @return array|bool|string
+ */
+function apbct_cdn_checker__send_request()
+{
+    global $apbct;
+
+    if ( ! empty($apbct->settings['misc__get_ip__cdn_auto_self_check']) ) {
+        return CDNHeadersChecker::sendCDNCheckerRequest();
+    }
+
+    return true;
+}
+
+/**
  * * * * * * SFW UPDATE ACTIONS * * * * * *
  */
 
@@ -1422,12 +1456,12 @@ function apbct_sfw_update__worker($checker_work = false)
         $queue->queue['finished'] = time();
         $queue->saveQueue($queue->queue);
         foreach ( $queue->queue['stages'] as $stage ) {
-            if ( isset($stage['error'], $stage['status']) && $stage['status'] !== 'FINISHED' ) {
+            if ( isset($stage['error']) ) {
                 //there could be an array of errors of files processed
                 if ( is_array($stage['error']) ) {
                     $error = implode(" ", array_values($stage['error']));
                 } else {
-                    $error = $result['error'];
+                    $error = $stage['error'];
                 }
                 $apbct->errorAdd('sfw_update', $error);
             }
@@ -1712,6 +1746,7 @@ function apbct_sfw_update__process_files()
         $apbct->save('fw_stats');
 
         return array(
+            'result' => [$concrete_file => isset($result) ? $result : null],
             'next_stage' => array(
                 'name' => 'apbct_sfw_update__process_files',
             )
@@ -3117,6 +3152,8 @@ function apbct_update_actions()
         if ( ! Transaction::get('updater')->perform() ) {
             return;
         }
+
+        BotDetectorService::scheduleWrapperUrlUpdate();
 
         // Main blog
         if ( is_main_site() ) {

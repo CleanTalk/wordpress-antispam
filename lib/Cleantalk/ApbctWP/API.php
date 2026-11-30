@@ -3,6 +3,7 @@
 namespace Cleantalk\ApbctWP;
 
 use Cleantalk\ApbctWP\HTTP\Request;
+use Cleantalk\Common\HTTP\Response;
 
 /**
  * Class API.
@@ -18,6 +19,21 @@ use Cleantalk\ApbctWP\HTTP\Request;
  */
 class API extends \Cleantalk\Common\API
 {
+    private const METHOD_GET_BOT_DETECTOR_WRAPPER_URL = 'get_bot_detector_wrapper_url';
+
+    public static function methodGetBotDetectorWrapperUrl(string $api_key): string
+    {
+        $request = array(
+            'method_name' => self::METHOD_GET_BOT_DETECTOR_WRAPPER_URL,
+            'auth_key' => $api_key,
+        );
+
+        $result = self::sendRequest($request, 5);
+        $wrapper_url = $result['wrapper_url'] ?? '';
+
+        return is_string($wrapper_url) ? $wrapper_url : '';
+    }
+
     /**
      * Adds the website admin IP to the SpamFireWall personal whitelist for 30 days.
      *
@@ -80,6 +96,11 @@ class API extends \Cleantalk\Common\API
         // Adding agent version to data
         $data['agent'] = defined('APBCT_AGENT') ? APBCT_AGENT : '';
 
+        $is_wrapper_request = ($data['method_name'] ?? '') === self::METHOD_GET_BOT_DETECTOR_WRAPPER_URL;
+        $presets = $is_wrapper_request
+            ? ['retry_with_socket', 'get', 'dont_follow_redirects']
+            : ['retry_with_socket'];
+
         $options = ['timeout' => $timeout];
         // Proxy settings from wp-config.php constants.
         if ( defined('WP_PROXY_HOST') && WP_PROXY_HOST !== '' && defined('WP_PROXY_PORT') && WP_PROXY_PORT !== '' ) {
@@ -99,7 +120,7 @@ class API extends \Cleantalk\Common\API
 
         $request = $http->setUrl($url)
                     ->setData($data)
-                    ->setPresets(['retry_with_socket'])
+                    ->setPresets($presets)
                     ->setOptions($options);
         if ( isset($data['method_name']) ) {
             $request->addCallback(
@@ -108,6 +129,47 @@ class API extends \Cleantalk\Common\API
             );
         }
 
-        return $request->request();
+        $result = $request->request();
+
+        $http_code = $request->response instanceof Response
+            ? $request->response->getResponseCode()
+            : null;
+        if ( $is_wrapper_request && $http_code !== 200 ) {
+            $result = ['error' => $result['error'] ?? 'UNEXPECTED_HTTP_STATUS'];
+        }
+
+        self::handleConnectionReport($data, $result, $url, $http_code);
+
+        return $result;
+    }
+
+    /**
+     * Add the API request result to connection reports. Never breaks the API call.
+     *
+     * @param array $data
+     * @param mixed $result
+     * @param string $url
+     * @param int|null $http_code
+     */
+    private static function handleConnectionReport($data, $result, $url, $http_code)
+    {
+        global $apbct;
+
+        if ( ! $apbct instanceof State || ! defined('APBCT_TBL_CONNECTION_REPORTS') ) {
+            return;
+        }
+
+        try {
+            $apbct->getConnectionReports()->handleApiRequest(
+                $data['method_name'] ?? 'unknown',
+                $data,
+                $result,
+                $url,
+                $http_code
+            );
+        } catch ( \Throwable $e ) {
+            // Reporting failures must not affect the API request result
+            return;
+        }
     }
 }
