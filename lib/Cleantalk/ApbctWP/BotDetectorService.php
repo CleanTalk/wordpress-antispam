@@ -52,6 +52,7 @@ class BotDetectorService
         $api_key = $api_key ?: (string) ($apbct->api_key ?? '');
         if (
             $api_key === '' ||
+            empty($apbct->data['key_is_ok']) ||
             ! self::isEnabled() ||
             self::hasWrapperUrlOverride() ||
             BotDetectorWrapper::usesMainSiteWrapper()
