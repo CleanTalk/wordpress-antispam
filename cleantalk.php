@@ -2014,6 +2014,7 @@ function ct_sfw_send_logs($api_key = '')
     if (
         time() - $apbct->stats['sfw']['sending_logs__timestamp'] < 180 ||
         empty($api_key) ||
+        empty($apbct->data['key_is_ok']) ||
         $apbct->settings['sfw__enabled'] != 1 ||
         apbct__is_hosting_license()
     ) {
@@ -2544,6 +2545,15 @@ function cleantalk_get_brief_data($api_key = null)
     global $apbct;
 
     $api_key = is_null($api_key) ? $apbct->api_key : $api_key;
+
+    // Do not call API with the key rejected by the cloud. Keep the widget "invalid key" state as API returns it.
+    if ( empty($apbct->data['key_is_ok']) ) {
+        $apbct->data['brief_data'] = array_merge(
+            $apbct->default_data['brief_data'],
+            array('error' => 'KEY_IS_NOT_VALID', 'error_no' => 6)
+        );
+        return;
+    }
 
     $apbct->data['brief_data'] = API::methodGetAntispamReportBreif($api_key);
 
