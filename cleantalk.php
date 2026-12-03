@@ -2548,10 +2548,15 @@ function cleantalk_get_brief_data($api_key = null)
 
     // Do not call API with the key rejected by the cloud. Keep the widget "invalid key" state as API returns it.
     if ( empty($apbct->data['key_is_ok']) ) {
-        $apbct->data['brief_data'] = array_merge(
+        $invalid_key_brief_data = array_merge(
             $apbct->default_data['brief_data'],
             array('error' => 'KEY_IS_NOT_VALID', 'error_no' => 6)
         );
+        // Save only on the state change to avoid rewriting the whole data option on every call
+        if ( $apbct->data['brief_data'] != $invalid_key_brief_data ) {
+            $apbct->data['brief_data'] = $invalid_key_brief_data;
+            $apbct->saveData();
+        }
         return;
     }
 

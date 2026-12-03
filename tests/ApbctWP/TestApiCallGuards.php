@@ -53,6 +53,7 @@ class TestApiCallGuards extends TestCase
         $apbct->settings['sfw__enabled'] = $this->previous_sfw_setting;
         $apbct->data['key_is_ok'] = $this->previous_key_is_ok;
         $apbct->data['brief_data'] = $this->previous_brief_data;
+        $apbct->saveData();
         $apbct->stats['sfw'] = $this->previous_sfw_stats;
     }
 
@@ -66,6 +67,18 @@ class TestApiCallGuards extends TestCase
         $this->assertSame(array(), TestApiCallGuardsTransport::$requests);
         $this->assertSame(6, $apbct->data['brief_data']['error_no']);
         $this->assertSame(array(), $apbct->data['brief_data']['top5_spam_ip']);
+        $this->assertSame(6, get_option('cleantalk_data')['brief_data']['error_no']);
+
+        $data_saves = 0;
+        $count_saves = static function ($value) use (&$data_saves) {
+            $data_saves++;
+            return $value;
+        };
+        add_filter('pre_update_option_cleantalk_data', $count_saves);
+        cleantalk_get_brief_data('test-key');
+        remove_filter('pre_update_option_cleantalk_data', $count_saves);
+
+        $this->assertSame(0, $data_saves);
     }
 
     public function testSfwLogsAreNotSentWithInvalidKey()
