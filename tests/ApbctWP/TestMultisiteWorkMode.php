@@ -36,7 +36,7 @@ class TestMultisiteWorkMode extends WP_UnitTestCase
             update_option('active_plugins', $network_active ? array() : array($plugin));
             update_option('cleantalk_settings', array('apikey' => $subsite_key));
 
-            $state = new State('cleantalk', array('settings', 'data', 'errors', 'remote_calls', 'stats', 'fw_stats'));
+            $state = $this->getState();
 
             $this->assertSame($expected_mode, $state->network_settings['multisite__work_mode']);
             $this->assertSame($expected_mode === 2 ? $shared_key : $subsite_key, $state->settings['apikey']);
@@ -54,5 +54,39 @@ class TestMultisiteWorkMode extends WP_UnitTestCase
             'saved mode 2' => array(false, 2, 2),
             'saved mode 3' => array(true, 3, 3),
         );
+    }
+
+    public function testSavingMainSiteKeyAfterSeparateActivationKeepsSubsiteKey()
+    {
+        if ( ! is_multisite() ) {
+            $this->markTestSkipped('Multisite is required.');
+        }
+
+        $blog_id = self::factory()->blog->create();
+        update_site_option('active_sitewide_plugins', array());
+        delete_site_option('cleantalk_network_settings');
+        update_option('active_plugins', array(APBCT_PLUGIN_BASE_NAME));
+        update_option('cleantalk_settings', array('apikey' => 'mainkey123'));
+
+        $state = $this->getState();
+        $state->network_settings['apikey'] = $state->settings['apikey'];
+        $state->saveNetworkSettings();
+
+        switch_to_blog($blog_id);
+        try {
+            update_option('active_plugins', array(APBCT_PLUGIN_BASE_NAME));
+            update_option('cleantalk_settings', array('apikey' => 'subsitekey123'));
+
+            $state = $this->getState();
+            $this->assertSame(1, $state->network_settings['multisite__work_mode']);
+            $this->assertSame('subsitekey123', $state->api_key);
+        } finally {
+            restore_current_blog();
+        }
+    }
+
+    private function getState()
+    {
+        return new State('cleantalk', array('settings', 'data', 'errors', 'remote_calls', 'stats', 'fw_stats'));
     }
 }
