@@ -1,13 +1,13 @@
-=== Anti-Spam, Spam FireWall by CleanTalk === 
+=== Anti-Spam, Honeypot, CAPTCHA Free Spam Protection by CleanTalk ===
 Contributors: glomberg, alexandergull, sergefcleantalk, antonv1
-Tags: spam, antispam, anti-spam, comments, firewall
+Tags: spam, antispam, anti-spam, captcha, firewall
 Requires at least: 4.7
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.2
 Stable tag: 6.93
 License: GPLv2
 
-Advanced antispam for comments, registrations & contact forms. No CAPTCHA, plus email validation and honeypot. We catch spam others miss!
+Advanced antispam for comments, fake registrations, orders & contact forms spam. No CAPTCHA, FireWall and honeypot. We catch spam others miss!
 
 == Description ==
 
@@ -21,7 +21,7 @@ Advanced antispam for comments, registrations & contact forms. No CAPTCHA, plus 
 * **User registrations** — prevent spam accounts and automated registrations.
 * **Subscriptions and bookings** — filter unwanted and automated submissions.
 
-= ✨ More Than Just Anti-Spam = 
+= ✨ More Than Just Anti-Spam =
 * 🛡️ **Spam FireWall** — block known spam bots before they reach your forms.
 * ✉️  **Real-Time Email validation**   — detects fake, disposable, and suspicious email addresses.
 * 📋 **Anti-Spam Log** — shows every checked request, so you can see what was accepted or blocked and review possible false positives.
@@ -419,7 +419,7 @@ CleanTalk stops up to 99.998% of spam bots, so you can disable other anti-spam p
 8. Use the Anti-Spam analytics tool for each website in the service dashboard to view spam and legitimate request statistics.
 9. Plugin’s basic settings.
 10. Advanced settings to fine-tune protection for various types of forms, cache compatibility, comment moderation policies, data encoding, URL exclusions, SpamFireWall, and UX/UI settings.
-11. Real Person Badge — highlights legitimate commenters and adds a badge showing they’ve been verified as real users, not spammers. It also automatically approves legitimate, non-spam comments. 
+11. Real Person Badge — highlights legitimate commenters and adds a badge showing they’ve been verified as real users, not spammers. It also automatically approves legitimate, non-spam comments.
 12. SpamFireWall in action. It blocks the most active and well-known spam bots before they reach your website’s content.
 
 == Changelog ==
