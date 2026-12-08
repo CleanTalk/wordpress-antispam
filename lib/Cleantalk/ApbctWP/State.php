@@ -257,7 +257,7 @@ class State extends \Cleantalk\Common\State
         // Access key
         'apikey'                                                        => '',
         'multisite__allow_custom_settings'                              => 1,
-        'multisite__work_mode'                                          => 1,
+        'multisite__work_mode'                                          => 2,
         'multisite__hoster_api_key'                                     => '',
 
         // White label settings
