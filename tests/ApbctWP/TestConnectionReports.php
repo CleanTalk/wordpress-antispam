@@ -189,11 +189,33 @@ class TestConnectionReports extends TestCase
         $this->assertNull($cr->getApiConnectionError(array('error' => 'NO_DATA'), 200));
         $this->assertNull($cr->getApiConnectionError(array('error' => 'COULDNT_ADD_WL_IP'), 200));
         $this->assertNull($cr->getApiConnectionError(array('error' => 'SERVER_ERROR NO: 1 MSG: bad key'), 200));
+        // API answers business errors with HTTP 501
+        $this->assertNull($cr->getApiConnectionError(array('error' => 'SERVER_ERROR NO: 6 MSG: Unknown access key'), 501));
+        $this->assertNull($cr->getApiConnectionError(array('error' => 'NO_DATA'), 501));
 
         $this->assertEquals('cURL error 28: timeout', $cr->getApiConnectionError(array('error' => 'cURL error 28: timeout')));
         $this->assertEquals('HTTP_CODE_200: JSON_DECODE_ERROR', $cr->getApiConnectionError(array('error' => 'JSON_DECODE_ERROR'), 200));
         $this->assertEquals('HTTP_CODE_502: JSON_DECODE_ERROR', $cr->getApiConnectionError(array('error' => 'JSON_DECODE_ERROR'), 502));
         $this->assertEquals('HTTP_CODE_500', $cr->getApiConnectionError(array('data' => 1), 500));
+    }
+
+    public function testApiBusinessErrorWithHttp501IsNotReported()
+    {
+        $this->connection_reports->wipeReportsData();
+        $positive_before = $this->connection_reports->api_reports_count['positive'];
+        $negative_before = $this->connection_reports->api_reports_count['negative'];
+
+        $this->connection_reports->handleApiRequest(
+            'get_antispam_report_breif',
+            array(),
+            array('error' => 'SERVER_ERROR NO: 6 MSG: Unknown access key', 'error_no' => 6),
+            'https://api.cleantalk.org',
+            501
+        );
+
+        $this->assertFalse($this->connection_reports->hasNegativeReports());
+        $this->assertEquals($positive_before + 1, $this->connection_reports->api_reports_count['positive']);
+        $this->assertEquals($negative_before, $this->connection_reports->api_reports_count['negative']);
     }
 
     public function testApiSuccessReport()

@@ -722,7 +722,8 @@ class ConnectionReports
     }
 
     /**
-     * Get the connection error from API result. Business errors (the server has answered) are not connection errors.
+     * Get the connection error from API result. Business errors (the server has answered) are not connection errors
+     * regardless of the HTTP code: the API answers business errors (error_no/error_message) with HTTP 501.
      * @param mixed $result
      * @param int|null $http_code
      * @return string|null Error text or null if there is no connection error
@@ -735,8 +736,7 @@ class ConnectionReports
             $error = is_string($result['error']) ? $result['error'] : (string)json_encode($result['error']);
             foreach ($this->api_business_errors_prefixes as $prefix) {
                 if (strpos($error, $prefix) === 0) {
-                    $error = null;
-                    break;
+                    return null;
                 }
             }
         }
