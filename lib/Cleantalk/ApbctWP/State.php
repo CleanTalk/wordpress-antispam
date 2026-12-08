@@ -553,6 +553,10 @@ class State extends \Cleantalk\Common\State
 
     protected function setOptions()
     {
+        if ( ! is_main_site() && ! apbct_is_plugin_active_for_network(APBCT_PLUGIN_BASE_NAME) ) {
+            $this->default_network_settings['multisite__work_mode'] = 1;
+        }
+
         // Network settings
         $net_option                 = get_site_option($this->option_prefix . '_network_settings');
         $net_option                 = is_array($net_option)
