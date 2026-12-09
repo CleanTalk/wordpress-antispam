@@ -41,6 +41,8 @@ class ShortCode
      */
     public function register()
     {
-        add_shortcode($this->public_name, [$this, 'callback']);
+        if ( $this->public_name !== '' ) {
+            add_shortcode($this->public_name, [$this, 'callback']);
+        }
     }
 }

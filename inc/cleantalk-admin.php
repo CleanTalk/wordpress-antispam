@@ -1425,7 +1425,10 @@ function apbct_comment__send_feedback(
  */
 function apbct_comment__remove_meta_approved($comment)
 {
-    delete_comment_meta((int)$comment->comment_ID, 'ct_marked_as_approved');
+    $comment_id = (int)$comment->comment_ID;
+    if ( $comment_id > 0 ) {
+        delete_comment_meta($comment_id, 'ct_marked_as_approved');
+    }
 }
 
 

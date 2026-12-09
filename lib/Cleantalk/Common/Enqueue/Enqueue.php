@@ -288,7 +288,7 @@ class Enqueue
     private function validateWebPath($path)
     {
         if (! preg_match('/^https?:\/\//', $path)) {
-            $this->errorLog(__('Web path for script is invalid: ' . $path, 'cleantalk-spam-protect'));
+            $this->errorLog(sprintf(__('Web path for script is invalid: %s', 'cleantalk-spam-protect'), $path));
             return $path;
         }
         if (!ini_get('allow_url_fopen')) {
@@ -296,7 +296,7 @@ class Enqueue
         }
         $abs_path = str_replace($this->assets_path, $this->plugin_path, $path);
         if (!@file_exists($abs_path) && !@file_get_contents($abs_path)) {
-            $this->errorLog(__('Script file is not accessible:' . $path, 'cleantalk-spam-protect'));
+            $this->errorLog(sprintf(__('Script file is not accessible:%s', 'cleantalk-spam-protect'), $path));
             return $path;
         }
         return $path;
@@ -320,7 +320,7 @@ class Enqueue
     {
         foreach ($this->handles_to_register as $handle) {
             if (!wp_script_is($handle, 'queue') && !wp_style_is($handle, 'queue')) {
-                $this->errorLog(__('Script is not queued: ' . $handle, 'cleantalk-spam-protect'));
+                $this->errorLog(sprintf(__('Script is not queued: %s', 'cleantalk-spam-protect'), $handle));
                 return false;
             }
         }
