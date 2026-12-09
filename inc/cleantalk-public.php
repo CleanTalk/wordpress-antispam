@@ -900,13 +900,13 @@ function ct_die($_comment_id, $_comment_status)
         }
 
         if ( ! headers_sent() ) {
-            http_response_code(200);
+            status_header(200);
         }
         die($ct_die_page);
     }
 
     if ( ! headers_sent() ) {
-        http_response_code(200);
+        status_header(200);
     }
     die("Forbidden. Sender blacklisted. Blocked by CleanTalk");
 }
@@ -954,7 +954,7 @@ function ct_die_extended($comment_body)
         }
 
         if ( ! headers_sent() ) {
-            http_response_code(200);
+            status_header(200);
         }
         $allowed_html = array(
             'html' => array(
@@ -993,7 +993,7 @@ function ct_die_extended($comment_body)
     }
 
     if ( ! headers_sent() ) {
-        http_response_code(200);
+        status_header(200);
     }
     die("Forbidden. Sender blacklisted. Blocked by CleanTalk");
 }
