@@ -55,6 +55,11 @@ jobs:
           CLEANTALK_TEST_API_KEY: ${{ secrets.CLEANTALK_TEST_API_KEY }}
         run: composer test
 
+      - name: Run WPMS regression tests
+        env:
+          WP_MULTISITE: '1'
+        run: vendor/bin/phpunit --configuration tests/phpunit.xml --no-coverage tests/ApbctWP/TestMultisiteWorkMode.php
+
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@v5
         env:
