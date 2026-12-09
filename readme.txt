@@ -425,6 +425,9 @@ CleanTalk stops up to 99.998% of spam bots, so you can disable other anti-spam p
 == Changelog ==
 
 = 6.94 08.12.2026 =
+* Fix. CI. Pass static checks with WordPress 7.2.
+* Fix. External forms. Protect forms decoded by Force Protection.
+* Fix. Block page. Use WordPress status headers on PHP 8.5.
 * Fix. BriefData. Saving brief_data only when changing
 * Fix. Api. 501 error correction, key verification before API call, sfw_logs parsing
 * Fix. Queue. Edit the false SFW update notification, edit the parsing of nested arrays
