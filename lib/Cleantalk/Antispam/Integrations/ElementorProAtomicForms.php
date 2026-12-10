@@ -28,6 +28,7 @@ class ElementorProAtomicForms extends IntegrationBase
             'form_fields' => wp_unslash($form_fields),
         )));
         $fields = $post['form_fields'] ?? array();
+        $invisible_fields = self::getInvisibleFields();
 
         $message = array();
         $types = array();
@@ -41,24 +42,27 @@ class ElementorProAtomicForms extends IntegrationBase
             if ( in_array($type, array('hidden', 'password', 'file'), true) ) {
                 continue;
             }
+            $path = 'form_fields[' . $index . '][value]';
+            if ( isset($invisible_fields[$path]) ) {
+                continue;
+            }
+
+            $value = self::sanitizeVisibleValue($field['value'], $path, $invisible_fields);
             $key = self::sanitize($field['name'] ?? '') ?: self::sanitize($field['id'] ?? '');
+            // Apply exclusions to the original name before resolving collisions.
+            if ( $key !== '' ) {
+                $filtered = apbct__filter_form_data(array($key => $value));
+                $value = $filtered[$key] ?? null;
+            }
+            if ( $value === null || $value === '' || $value === array() ) {
+                continue;
+            }
+
             if ( $key === '' || array_key_exists($key, $message) ) {
                 $key = 'field_' . $index;
                 while ( array_key_exists($key, $message) ) {
                     $key .= '_';
                 }
-            }
-
-            $value = $field['value'];
-            if ( is_array($value) ) {
-                $value = array_values(array_filter(array_map(array(self::class, 'sanitize'), $value), function ($item) {
-                    return $item !== '';
-                }));
-            } else {
-                $value = self::sanitize($value);
-            }
-            if ( $value === '' || $value === array() ) {
-                continue;
             }
 
             $message[$key] = $value;
@@ -72,6 +76,10 @@ class ElementorProAtomicForms extends IntegrationBase
         $email_key = null;
         $names = array();
         foreach ( $message as $key => $value ) {
+            if ( is_array($value) ) {
+                $message[$key] = array_values($value);
+                continue;
+            }
             if ( !is_string($value) ) {
                 continue;
             }
@@ -105,6 +113,68 @@ class ElementorProAtomicForms extends IntegrationBase
     public function doBlock($message)
     {
         wp_send_json_error(array('message' => $message));
+    }
+
+    /**
+     * Read the visibility snapshot sent with this Atomic Forms request.
+     *
+     * @return array<string, int>
+     */
+    private static function getInvisibleFields(): array
+    {
+        $encoded = $_POST['apbct_visible_fields'] ?? null;
+        if ( !is_string($encoded) || $encoded === '' ) {
+            return array();
+        }
+
+        $decoded = base64_decode($encoded, true);
+        $visibility = $decoded !== false ? json_decode($decoded, true)[0] ?? null : null;
+        if ( !is_array($visibility) ) {
+            return array();
+        }
+
+        $visible = $visibility['visible_fields'] ?? null;
+        $invisible = $visibility['invisible_fields'] ?? null;
+        if ( !is_string($visible) || !is_string($invisible) ) {
+            return array();
+        }
+
+        $visible = $visible === '' ? array() : explode(' ', $visible);
+        $invisible = $invisible === '' ? array() : explode(' ', $invisible);
+        if (
+            count($visible) !== ($visibility['visible_fields_count'] ?? null) ||
+            count($invisible) !== ($visibility['invisible_fields_count'] ?? null)
+        ) {
+            return array();
+        }
+
+        // Keep values with a conflicting or missing visibility classification.
+        return array_diff_key(array_flip($invisible), array_flip($visible));
+    }
+
+    /**
+     * @param mixed $value
+     * @param array<string, int> $invisible_fields
+     * @return array|string
+     */
+    private static function sanitizeVisibleValue($value, string $path, array $invisible_fields)
+    {
+        if ( !is_array($value) ) {
+            return self::sanitize($value);
+        }
+
+        // Preserve the request indexes until field exclusions have been applied.
+        $values = array();
+        foreach ( $value as $index => $item ) {
+            if ( !isset($invisible_fields[$path . '[' . $index . ']']) ) {
+                $item = self::sanitize($item);
+                if ( $item !== '' ) {
+                    $values[$index] = $item;
+                }
+            }
+        }
+
+        return $values;
     }
 
     private static function sanitize($value): string

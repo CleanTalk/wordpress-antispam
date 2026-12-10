@@ -127,6 +127,79 @@ class TestElementorProAtomicForms extends \WP_UnitTestCase
         ), (new ElementorProAtomicForms())->getDataForChecking(false));
     }
 
+    public function testAppliesNameExclusionsToDuplicateFieldsBeforeRenaming()
+    {
+        global $apbct;
+
+        $_POST['form_fields'][] = array('name' => 'reference', 'value' => 'private reference');
+        $_POST['form_fields'][] = array('name' => 'reference', 'value' => 'another private reference');
+        $_POST['form_fields'][] = array('name' => 'topics', 'value' => array('Support', 'private', 'Sales'));
+        $_POST['form_fields'][] = array('name' => 'topics', 'value' => array('Billing', 'private', 'Training'));
+        $apbct->settings['exclusions__fields'] = 'reference,topics[1]';
+
+        $this->assertSame(array(
+            'message' => "I'd like to book.",
+            'topics' => array('Support', 'Sales'),
+            'field_7' => array('Billing', 'Training'),
+        ), (new ElementorProAtomicForms())->getDataForChecking(false)['message']);
+    }
+
+    public function testOmitsInvisibleValuesBeforeClassifyingEmailAndListItems()
+    {
+        global $apbct;
+
+        $_POST['form_fields'][] = array('name' => 'contact-email', 'type' => 'email', 'value' => 'visible@example.org');
+        $_POST['form_fields'][] = array('name' => 'topics', 'value' => array('hidden', 'excluded', 'Support'));
+        $_POST['form_fields'][] = array('name' => 'context', 'value' => 'untracked value');
+        $apbct->settings['exclusions__fields'] = 'topics[1]';
+        $this->setFieldVisibility(array(
+            'form_fields[0][value]',
+            'form_fields[1][value]',
+            'form_fields[4][value]',
+            'form_fields[5][value][1]',
+            'form_fields[5][value][2]',
+        ), array(
+            'form_fields[2][value]',
+            'form_fields[3][value]',
+            'form_fields[5][value][0]',
+        ));
+
+        $this->assertSame(array(
+            'email' => 'visible@example.org',
+            'nickname' => "Alex O'Neil",
+            'message' => array(
+                'topics' => array('Support'),
+                'context' => 'untracked value',
+            ),
+        ), (new ElementorProAtomicForms())->getDataForChecking(false));
+    }
+
+    public function testOmitsInvisibleValuesWhenNoFieldsAreVisible()
+    {
+        $this->setFieldVisibility(array(), array(
+            'form_fields[0][value]',
+            'form_fields[1][value]',
+            'form_fields[2][value]',
+            'form_fields[3][value]',
+        ));
+
+        $this->assertSame(array('email' => '', 'nickname' => '', 'message' => array()), (
+            new ElementorProAtomicForms()
+        )->getDataForChecking(false));
+    }
+
+    public function testKeepsValuesWhenVisibilityCountsDoNotMatch()
+    {
+        $_POST['apbct_visible_fields'] = base64_encode(wp_json_encode(array(array(
+            'visible_fields' => '',
+            'visible_fields_count' => 0,
+            'invisible_fields' => 'form_fields[2][value]',
+            'invisible_fields_count' => 2,
+        ))));
+
+        $this->assertSame('alex@example.org', (new ElementorProAtomicForms())->getDataForChecking(false)['email']);
+    }
+
     public function testIgnoresMissingOrMalformedFormFields()
     {
         $integration = new ElementorProAtomicForms();
@@ -218,6 +291,16 @@ class TestElementorProAtomicForms extends \WP_UnitTestCase
             array('ElementorProAtomicForms' => $apbct_active_integrations['ElementorProAtomicForms']),
             array('forms__contact_forms_test' => $enabled)
         );
+    }
+
+    private function setFieldVisibility(array $visible, array $invisible)
+    {
+        $_POST['apbct_visible_fields'] = base64_encode(wp_json_encode(array(array(
+            'visible_fields' => implode(' ', $visible),
+            'visible_fields_count' => count($visible),
+            'invisible_fields' => implode(' ', $invisible),
+            'invisible_fields_count' => count($invisible),
+        ))));
     }
 
     private function loadCloudFixture($allow)
