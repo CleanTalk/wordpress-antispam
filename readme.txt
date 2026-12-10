@@ -1,13 +1,13 @@
-=== Anti-Spam, Spam FireWall by CleanTalk === 
+=== Anti-Spam, Honeypot, CAPTCHA Free Spam Protection by CleanTalk ===
 Contributors: glomberg, alexandergull, sergefcleantalk, antonv1
-Tags: spam, antispam, anti-spam, comments, firewall
+Tags: spam, antispam, anti-spam, captcha, firewall
 Requires at least: 4.7
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.2
-Stable tag: 6.91
+Stable tag: 6.94
 License: GPLv2
 
-Advanced antispam for comments, registrations & contact forms. No CAPTCHA, plus email validation and honeypot. We catch spam others miss!
+Advanced antispam for comments, fake registrations, orders & contact forms spam. No CAPTCHA, FireWall and honeypot. We catch spam others miss!
 
 == Description ==
 
@@ -21,7 +21,7 @@ Advanced antispam for comments, registrations & contact forms. No CAPTCHA, plus 
 * **User registrations** — prevent spam accounts and automated registrations.
 * **Subscriptions and bookings** — filter unwanted and automated submissions.
 
-= ✨ More Than Just Anti-Spam = 
+= ✨ More Than Just Anti-Spam =
 * 🛡️ **Spam FireWall** — block known spam bots before they reach your forms.
 * ✉️  **Real-Time Email validation**   — detects fake, disposable, and suspicious email addresses.
 * 📋 **Anti-Spam Log** — shows every checked request, so you can see what was accepted or blocked and review possible false positives.
@@ -419,10 +419,66 @@ CleanTalk stops up to 99.998% of spam bots, so you can disable other anti-spam p
 8. Use the Anti-Spam analytics tool for each website in the service dashboard to view spam and legitimate request statistics.
 9. Plugin’s basic settings.
 10. Advanced settings to fine-tune protection for various types of forms, cache compatibility, comment moderation policies, data encoding, URL exclusions, SpamFireWall, and UX/UI settings.
-11. Real Person Badge — highlights legitimate commenters and adds a badge showing they’ve been verified as real users, not spammers. It also automatically approves legitimate, non-spam comments. 
+11. Real Person Badge — highlights legitimate commenters and adds a badge showing they’ve been verified as real users, not spammers. It also automatically approves legitimate, non-spam comments.
 12. SpamFireWall in action. It blocks the most active and well-known spam bots before they reach your website’s content.
 
 == Changelog ==
+
+= 6.94 08.12.2026 =
+* Fix. CI. Pass static checks with WordPress 7.2.
+* Fix. External forms. Protect forms decoded by Force Protection.
+* Fix. Block page. Use WordPress status headers on PHP 8.5.
+* Fix. BriefData. Saving brief_data only when changing
+* Fix. Api. 501 error correction, key verification before API call, sfw_logs parsing
+* Fix. Queue. Edit the false SFW update notification, edit the parsing of nested arrays
+* Fix. Common. No cookie data gathering fixed.
+
+= 6.93 25.11.2026 =
+* Fix. Comments. Email indicator and Real Person Badge display.
+* Fix. General. Contact form exclusions. (#933)
+* Fix. Settings. Editing the key input field display on a multisite and transferring the key before validation
+* Fix. Helper. DNS resolve hostnames fixed.
+* Fix. Helper. Getting IP fixed. (#932)
+* Fix. SFW. SFW updating details added.
+* Fix. SFW. SFW updating errors output fixed.
+* Fix. Check email before POST. Fixed duplicated requests due blur exit on autocomplete forms.
+* Fix. JS keys get. Fixed static method callback call.
+* Upd. Connection Reports. Split API and Moderate emails.
+* Upd. Settings. Remove broken hoster account utilization (multisite__service_utilization).
+* Fix. Integration. External forms integration fixed #2.
+* Fix. Integration. External forms integration fixed.
+* Upd. Common libs.
+* Fix. Psalm.
+* Fix. REST. Preserve JSON strings in contacts and ForceProtection requests.
+* Fix. ForceProtection. Restore internal form protection after decoding.
+* Upd. ContactsEncoder. Passed cookie decision synchronized.
+* Upd. ContactsEncoder. REST/AJAX response splitted.
+* Upd. REST check. Response wrapped in WP_REST_Response.
+* Upd. Pixel. REST/AJAX response splitted.
+* Upd. ForceProtection. REST/AJAX response splitted.
+* Upd. Email exist check. REST/AJAX response splitted.
+* Upd. Email check before post. REST/AJAX response splitted.
+* Fix. Email exist check. Forgotten debug state for ajax/rest removed.
+* Upd. JS keys. REST/AJAX response splitted.
+* Upd. AltSessions. REST/AJAX response splitted.
+* Fix. Connection reports. Email template and data fixed.
+* Upd. Connection reports. Reports display updated.
+* New. Connection reports. Reports for API calls implemented.
+
+= 6.92 11.11.2026 =
+* Fix. WPMS. White Label subsite key is validated again: the API does not return user_token anymore.
+* Fix. SFW. Update on local domains no longer hangs: removed 127.0.0.1 is subtracted from the personal expected count.
+* Fix. SFW. Admin IP whitelisting via background AJAX with auth_key.
+* Fix. CSV export. Regex forced.
+* Fix. WooCommerce. Block checkout account creation is checked as an order when registration during checkout check is off.
+* Fix. Integration. Elementor pro Atomic forms integration fixed #2.
+* Fix. Integration. Elementor pro Atomic forms integration fixed.
+* Code. Common libs updated.
+* Fix. Contacts encoder. Styles including fixed.
+* Fix. Get Fields Any. Email regex pattern fixed.
+* Fix. Helper. IP v6 normalization fixed.
+* Fix. Integrations. Service request excluded for MWB HubSpot for WooCommerce.
+* New. Integration. ARMembership registrations.
 
 = 6.91 27.10.2026 =
 * Fix. Settings. Improve hide function.

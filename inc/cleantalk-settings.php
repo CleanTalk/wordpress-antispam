@@ -3,6 +3,7 @@
 use Cleantalk\ApbctWP\AdjustToEnvironmentModule\AdjustToEnvironmentHandler;
 use Cleantalk\ApbctWP\AdjustToEnvironmentModule\AdjustToEnvironmentSettings;
 use Cleantalk\ApbctWP\AJAXService;
+use Cleantalk\ApbctWP\BotDetectorService;
 use Cleantalk\ApbctWP\Constant;
 use Cleantalk\ApbctWP\ContactsEncoder\ContactsEncoder;
 use Cleantalk\ApbctWP\Escape;
@@ -623,11 +624,11 @@ function apbct_settings__set_fields()
                     ),
                 ),
                 'data__pixel'                          => array(
-                    'title'       => __('Add a ' . $apbct->data["wl_brandname_short"] . ' Pixel to improve IP-detection', 'cleantalk-spam-protect'),
+                    'title'       => sprintf(__('Add a %s Pixel to improve IP-detection', 'cleantalk-spam-protect'), $apbct->data["wl_brandname_short"]),
                     'description' =>
-                        __(
-                            'Upload small graphic file from ' . $apbct->data["wl_brandname_short"] . '\'s server to improve IP-detection.',
-                            'cleantalk-spam-protect'
+                        sprintf(
+                            __('Upload small graphic file from %s\'s server to improve IP-detection.', 'cleantalk-spam-protect'),
+                            $apbct->data["wl_brandname_short"]
                         )
                         . '<br>'
                         . __(
@@ -976,6 +977,26 @@ function apbct_settings__set_fields()
                         'cleantalk-spam-protect'
                     ),
                 ),
+                'misc__get_ip'                  => array(
+                    'type'             => 'select',
+                    'options_callback' => 'apbct_settings__get_ip_sources_options',
+                    'title'            => __('Get visitor IP from', 'cleantalk-spam-protect'),
+                    'description'      => __(
+                        'The source of the visitor IP address. If the selected header is not provided, the plugin uses Remote Addr.',
+                        'cleantalk-spam-protect'
+                    ),
+                    'long_description' => true,
+                ),
+                'misc__get_ip__cdn_auto_self_check' => array(
+                    'type'        => 'checkbox',
+                    'title'       => __('Detect the IP source automatically', 'cleantalk-spam-protect'),
+                    'description' => __(
+                        'Once a day the plugin sends a request to the website itself to find which CDN or proxy headers really come to the site and sets the IP source above.',
+                        'cleantalk-spam-protect'
+                    )
+                        . '<br>'
+                        . \Cleantalk\ApbctWP\HTTP\CDNHeadersChecker::getLastCheckDescriptionHTML(),
+                ),
                 'wp__comment_notify'            => array(
                     'type'        => 'checkbox',
                     'title'       => __(
@@ -1153,12 +1174,6 @@ function apbct_settings__set_fields__network($fields)
                     'disabled'         => ! isset($apbct->network_settings['multisite__work_mode']) || $apbct->network_settings['multisite__work_mode'] != 1,
                     'parent'           => 'multisite__work_mode',
                     'network'          => true,
-                ),
-                'multisite__service_utilization'                                => array(
-                    'type'     => 'field',
-                    'class'    => 'apbct_settings-field_wrapper--sub',
-                    'callback' => 'apbct_field_service_utilization',
-                    'display'  => APBCT_WPMS && is_main_site() && $apbct->network_settings['multisite__work_mode'] == 1,
                 ),
                 'multisite__white_label'                                        => array(
                     'type'        => 'checkbox',
@@ -2086,8 +2101,12 @@ function apbct_settings__field__apikey()
                 ! $apbct->allow_custom_key ||
                 Constant::is(Constant::APBCT_SERVICE__SELF_OWNED_ACCESS_KEY)
             );
-    $define_show_key_field = ! (apbct_api_key__is_correct($apbct->api_key) && isset($apbct->data["key_changed"]) && $apbct->data["key_changed"]);
-    $define_show_deobfuscating_href = apbct_api_key__is_correct($apbct->api_key) && $apbct->key_is_ok && (!isset($apbct->data["key_changed"]) || !$apbct->data["key_changed"]);
+
+    $define_key_is_locked_by_white_label = APBCT_WPMS && ! is_main_site() && $apbct->white_label && ! empty($apbct->settings['apikey']);
+    $define_key_change_is_pending = apbct_api_key__is_correct($apbct->api_key) && isset($apbct->data["key_changed"]) && $apbct->data["key_changed"];
+    $define_show_key_field = ! $define_key_is_locked_by_white_label && ! $define_key_change_is_pending;
+    $define_show_deobfuscating_href = ! $define_key_is_locked_by_white_label &&
+        apbct_api_key__is_correct($apbct->api_key) && $apbct->key_is_ok && (!isset($apbct->data["key_changed"]) || !$apbct->data["key_changed"]);
 
     $replaces = [
         'wpms_admin_provided' => '',
@@ -2135,7 +2154,7 @@ function apbct_settings__field__apikey()
     );
     //GET KEY AUTO — opens React signup wizard
     $show_signup_wizard_link = apbct_settings__needs_signup_wizard()
-        && $define_show_key_field
+        && ! $define_key_change_is_pending
         && ( empty($apbct->api_key) || ! apbct_settings__is_access_key_valid() );
     $replaces['get_key_auto_wrapper_display'] = $show_signup_wizard_link ? '' : 'style="display:none"';
     $replaces['get_key_auto_button_display'] = ! $apbct->ip_license ? '' : 'style="display:none"';
@@ -2146,39 +2165,6 @@ function apbct_settings__field__apikey()
     }
 
     echo $template;
-}
-
-function apbct_field_service_utilization()
-{
-    global $apbct;
-
-    echo '<div class="apbct_wrapper_field">';
-
-    if ( $apbct->services_count && $apbct->services_max && $apbct->services_utilization ) {
-        echo sprintf(
-            __('Hoster account utilization: %s%% ( %s of %s websites ).', 'cleantalk-spam-protect'),
-            $apbct->services_utilization * 100,
-            Escape::escHtml($apbct->services_count),
-            Escape::escHtml($apbct->services_max)
-        );
-
-        // Link to the dashboard, so user could extend your subscription for more sites
-        if ( $apbct->services_utilization * 100 >= 90 ) {
-            echo '&nbsp';
-            echo sprintf(
-                __('You could extend your subscription %shere%s.', 'cleantalk-spam-protect'),
-                '<a href="' . Escape::escUrl($apbct->dashboard_link) . '" target="_blank">',
-                '</a>'
-            );
-        }
-    } else {
-        _e(
-            'Enter the Hoster Access key and synchronize with cloud to find out your hoster account utilization.',
-            'cleantalk-spam-protect'
-        );
-    }
-
-    echo '</div>';
 }
 
 function apbct_settings__field__action_buttons()
@@ -2284,6 +2270,30 @@ function apbct_get_all_roles()
     $wp_roles = new WP_Roles();
 
     return $wp_roles->get_names();
+}
+
+/**
+ * Options for the "misc__get_ip" setting: Auto and every known IP source with the IP found in it.
+ *
+ * @return array
+ */
+function apbct_settings__get_ip_sources_options()
+{
+    $options = array(
+        array('val' => Helper::IP_SOURCE_AUTO, 'label' => esc_html__('Auto', 'cleantalk-spam-protect')),
+    );
+
+    foreach ( Helper::$known_ip_headers_collection as $source_id => $source ) {
+        $ip = Helper::ipGet($source['slug'], false);
+        $options[] = array(
+            'val'   => $source_id,
+            'label' => esc_html(
+                $source['name'] . ' (' . ($ip ?: __('not provided', 'cleantalk-spam-protect')) . ')'
+            ),
+        );
+    }
+
+    return $options;
 }
 
 function apbct_settings__field__draw($params = array())
@@ -2478,6 +2488,26 @@ function apbct_settings__validate($incoming_settings)
 
     // Ensure the value is at least 5
     $incoming_settings['sfw__anti_flood__view_limit'] = max(5, $incoming_settings['sfw__anti_flood__view_limit']);
+
+    // IP source
+    $incoming_settings['misc__get_ip'] = isset($incoming_settings['misc__get_ip'])
+        ? TT::toInt($incoming_settings['misc__get_ip'])
+        : Helper::IP_SOURCE_AUTO;
+    if (
+        $incoming_settings['misc__get_ip'] !== Helper::IP_SOURCE_AUTO &&
+        ! isset(Helper::$known_ip_headers_collection[$incoming_settings['misc__get_ip']])
+    ) {
+        $incoming_settings['misc__get_ip'] = Helper::IP_SOURCE_AUTO;
+    }
+    if ( ! empty($incoming_settings['misc__get_ip__cdn_auto_self_check']) ) {
+        $cron = new Cron();
+        $cron->updateTask(
+            \Cleantalk\ApbctWP\HTTP\CDNHeadersChecker::CRON_TASK,
+            \Cleantalk\ApbctWP\HTTP\CDNHeadersChecker::CRON_HANDLER,
+            \Cleantalk\ApbctWP\HTTP\CDNHeadersChecker::CRON_PERIOD,
+            time() + 60
+        );
+    }
 
     // Validating Access key
     if (isset($incoming_settings['apikey'])) {
@@ -2876,12 +2906,6 @@ function apbct_settings__sync($direct_call = false)
                 'user_id'  => $apbct->data['user_id'],
             );
 
-            if ( $apbct->network_settings['multisite__work_mode'] == 1 ) {
-                $apbct->data['services_count ']      = isset($result['services_count']) ? $result['services_count'] : '';
-                $apbct->data['services_max']         = isset($result['services_max']) ? $result['services_max'] : '';
-                $apbct->data['services_utilization'] = isset($result['services_utilization']) ? $result['services_utilization'] : '';
-            }
-
             $apbct->saveNetworkData();
             if ( isset($apbct->settings['multisite__use_settings_template_apply_for_current_list_sites']) && ! empty($apbct->settings['multisite__use_settings_template_apply_for_current_list_sites']) ) {
                 apbct_update_blogs_options($apbct->settings);
@@ -2920,6 +2944,7 @@ function apbct_settings__sync($direct_call = false)
     $apbct->data['key_changed'] = false;
 
     $apbct->saveData();
+    BotDetectorService::updateWrapperUrl((string) $apbct->settings['apikey']);
 
     if ( $direct_call ) {
         return $out;
@@ -3384,10 +3409,18 @@ function apbct_settings__get_long_descriptions_data()
                 '<a href="' . esc_attr(LinkConstructor::buildCleanTalkLink('apbct_hint_data__set_cookies', 'help/set-cookies-option')) . '" target="_blank">' . __('Learn more about suboptions', 'cleantalk-spam-protect') . '</a>'
             )
         ),
+        'misc__get_ip' => array(
+            'title' => __('Get visitor IP from', 'cleantalk-spam-protect'),
+            'desc'  => __(
+                'If a header is selected, the plugin takes the visitor IP address only from this header. If the header is not provided, the plugin uses Remote Addr. Select a header only if your website works behind a CDN or a proxy which sets it, otherwise visitors could spoof their IP address. "Auto" searches the IP address in all known headers. If automatic detection is enabled, the plugin checks once a day which headers really come to the website and changes this option.',
+                'cleantalk-spam-protect'
+            ),
+        ),
         'comments__hide_website_field' => array(
             'title' => __('Hide the "Website" field', 'cleantalk-spam-protect'),
             'desc'  => sprintf(
-                __('This «Website» field is frequently used by spammers to place spam links in it. ' . esc_html($apbct->data['wl_brandname']) . ' helps you protect your WordPress website comments by hiding this field off. %s', 'cleantalk-spam-protect'),
+                __('This «Website» field is frequently used by spammers to place spam links in it. %1$s helps you protect your WordPress website comments by hiding this field off. %2$s', 'cleantalk-spam-protect'),
+                esc_html($apbct->data['wl_brandname']),
                 '<a href="' . esc_attr(LinkConstructor::buildCleanTalkLink('apbct_hint_comments__hide_website_field', 'help/how-to-hide-website-field-in-wordpress-comments')) . '" target="_blank">' . __('Learn more.', 'cleantalk-spam-protect') . '</a>'
             )
         ),
@@ -3414,12 +3447,13 @@ function apbct_settings__get_long_descriptions_data()
         'sfw__anti_flood' => array(
             'title' => 'Anti-Flood', // Do not to localize this phrase
             'desc'  => sprintf(
-                __(esc_html($apbct->data['wl_brandname']) . ' Anti-Flood — this option is meant to block aggressive bots. You can set the maximum number of website pages your visitors can click on within 1 minute. If any IP exceeds the set number it will get the ' . esc_html($apbct->data['wl_brandname']) . ' blocking screen for 30 seconds. It\'s impossible for the IP to open any website pages while the 30-second timer takes place. %s', 'cleantalk-spam-protect'),
+                __('%1$s Anti-Flood — this option is meant to block aggressive bots. You can set the maximum number of website pages your visitors can click on within 1 minute. If any IP exceeds the set number it will get the %1$s blocking screen for 30 seconds. It\'s impossible for the IP to open any website pages while the 30-second timer takes place. %2$s', 'cleantalk-spam-protect'),
+                esc_html($apbct->data['wl_brandname']),
                 '<a href="' . esc_attr(LinkConstructor::buildCleanTalkLink('apbct_hint_sfw__anti_flood', 'help/anti-flood-and-anti-crawler')) . '#antiflood" target="_blank">' . __('Learn more.', 'cleantalk-spam-protect') . '</a>'
             )
         ),
         'data__pixel' => array(
-            'title' => __(esc_html($apbct->data['wl_brandname']) . ' Pixel', 'cleantalk-spam-protect'),
+            'title' => sprintf(__('%s Pixel', 'cleantalk-spam-protect'), esc_html($apbct->data['wl_brandname'])),
             'desc'  => sprintf(
                 __('It is an «invisible» 1×1px image that the Anti-Spam plugin integrates to your WordPress website. And when someone visits your website the Pixel is triggered and reports this visit and some other data including true IP address. %s', 'cleantalk-spam-protect'),
                 '<a href="' . esc_attr(LinkConstructor::buildCleanTalkLink('apbct_hint_data__pixel', 'introducing-cleantalk-pixel', array(), 'https://blog.cleantalk.org')) . '" target="_blank">' . __('Learn more.', 'cleantalk-spam-protect') . '</a>'

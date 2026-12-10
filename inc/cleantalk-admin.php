@@ -374,12 +374,19 @@ function apbct_admin__init()
             (empty($apbct->api_key) || $apbct->settings['apikey'] == $apbct->network_settings['apikey'])
     ) {
         $res = apbct_settings__get_key_auto(true);
-        if ( isset($res['auth_key'], $res['user_token']) ) {
+        // The API does not return user_token anymore, the key alone is enough to validate it
+        if ( ! empty($res['auth_key']) ) {
+            // The validator checks the key format against $apbct->api_key, so it must be set beforehand
+            $apbct->api_key = trim($res['auth_key'], " \n\r\t\v\x00");
             $settings       = apbct_settings__validate(array(
                 'apikey' => $res['auth_key'],
             ));
             $apbct->api_key = isset($settings['apikey']) ? $settings['apikey'] : null;
             $apbct->save('settings');
+            if ( $apbct->api_key ) {
+                ct_account_status_check($apbct->api_key, false);
+                $apbct->key_is_ok = $apbct->data['key_is_ok'];
+            }
         }
     }
 
@@ -1418,7 +1425,10 @@ function apbct_comment__send_feedback(
  */
 function apbct_comment__remove_meta_approved($comment)
 {
-    delete_comment_meta((int)$comment->comment_ID, 'ct_marked_as_approved');
+    $comment_id = (int)$comment->comment_ID;
+    if ( $comment_id > 0 ) {
+        delete_comment_meta($comment_id, 'ct_marked_as_approved');
+    }
 }
 
 

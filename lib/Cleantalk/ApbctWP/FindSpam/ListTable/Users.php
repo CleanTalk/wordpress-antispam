@@ -276,7 +276,7 @@ class Users extends \Cleantalk\ApbctWP\CleantalkListTable
     {
         foreach ( $ids as $id ) {
             $user_id = (int)sanitize_key($id);
-            $user_meta = delete_user_meta((int)$id, 'ct_marked_as_spam');
+            $user_meta = $user_id > 0 && delete_user_meta($user_id, 'ct_marked_as_spam');
 
             if ( $user_meta ) {
                 update_user_meta($user_id, 'ct_bad', true);
@@ -295,8 +295,8 @@ class Users extends \Cleantalk\ApbctWP\CleantalkListTable
             $user_id = (int)sanitize_key($id);
 
             // Check if user was marked as spam or as bad (without IP/email)
-            $is_marked_spam = delete_user_meta($user_id, 'ct_marked_as_spam');
-            $is_bad_user = delete_user_meta($user_id, 'ct_bad');
+            $is_marked_spam = $user_id > 0 && delete_user_meta($user_id, 'ct_marked_as_spam');
+            $is_bad_user = $user_id > 0 && delete_user_meta($user_id, 'ct_bad');
 
             // Only act on users that were marked by CleanTalk
             if ( ! $is_marked_spam && ! $is_bad_user ) {

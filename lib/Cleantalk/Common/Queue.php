@@ -142,6 +142,14 @@ abstract class Queue
                 }
 
                 $stage_to_execute['status'] = 'FINISHED';
+                if ( isset($result['result']) ) {
+                    $stage_to_execute['result'] = $result['result'];
+                }
+                // The stage succeeded on retry: keep previous errors for debug only, they are not update errors
+                if ( isset($stage_to_execute['error']) ) {
+                    $stage_to_execute['retried_errors'] = $stage_to_execute['error'];
+                    unset($stage_to_execute['error']);
+                }
                 $this->saveQueue($this->queue);
 
                 return $result;

@@ -342,7 +342,7 @@ function apbct_rotate_moderate()
 
 function apbct_exclusions_check($func = null)
 {
-    global $apbct;
+    global $apbct, $pagenow;
 
     if ( Post::get('apbct_do_not_exclude') ) {
         return false;
@@ -361,7 +361,7 @@ function apbct_exclusions_check($func = null)
     switch ( $func ) {
         case 'ct_contact_form_validate_postdata':
             if (
-                (defined('DOING_AJAX') && DOING_AJAX) ||
+                (is_admin() && wp_doing_ajax() && $pagenow === 'admin-ajax.php') ||
                 apbct_array($_POST)->getKeys('members_search_submit')->result()
             ) {
                 return true;
@@ -748,16 +748,38 @@ function apbct_get_pixel_url($direct_call = false)
  */
 function apbct_email_check_before_post()
 {
-    $email = trim(TT::toString(Post::get('email')), " \n\r\t\v\x00");
-
-    if ( $email ) {
-        $result = \Cleantalk\ApbctWP\API::methodEmailCheck($email);
-        if ( isset($result['data']) ) {
-            die(json_encode(array('result' => $result['data'])));
-        }
-        die(json_encode(array('error' => 'ERROR_CHECKING_EMAIL')));
+    try {
+        $response = Helper::jsonEncode(apbct_email_check_before_post_result(TT::toString(Post::get('email'))));
+    } catch ( \UnexpectedValueException $e ) {
+        $response = $e->getMessage();
     }
-    die(json_encode(array('error' => 'EMPTY_DATA')));
+
+    die($response);
+}
+
+/**
+ * @param string $email
+ * @return array
+ */
+function apbct_email_check_before_post_result($email): array
+{
+    try {
+        $email = trim($email, " \n\r\t\v\x00");
+        if ( ! $email ) {
+            throw new \RuntimeException('EMPTY_DATA');
+        }
+
+        $result = \Cleantalk\ApbctWP\API::methodEmailCheck($email);
+        if ( ! isset($result['data']) ) {
+            throw new \RuntimeException('ERROR_CHECKING_EMAIL');
+        }
+
+        $response = array('result' => $result['data']);
+    } catch ( \RuntimeException $e ) {
+        $response = array('error' => $e->getMessage());
+    }
+
+    return $response;
 }
 
 /**
@@ -765,26 +787,47 @@ function apbct_email_check_before_post()
  */
 function apbct_email_check_exist_post()
 {
+    try {
+        $response = Helper::jsonEncode(apbct_email_check_exist_post_result(TT::toString(Post::get('email'))));
+    } catch ( \UnexpectedValueException $e ) {
+        $response = $e->getMessage();
+    }
+
+    die($response);
+}
+
+/**
+ * @param string $email
+ * @return array
+ */
+function apbct_email_check_exist_post_result($email): array
+{
     global $apbct;
-    $email = trim(TT::toString(Post::get('email')), " \n\r\t\v\x00");
-    $api_key = $apbct->api_key;
-    $brandname = $apbct->data['wl_mode_enabled'] ? $apbct->data['wl_brandname'] : 'Anti-Spam by CleanTalk';
-    if ( $email && $api_key ) {
-        $result = \Cleantalk\ApbctWP\API::methodEmailCheckExist($email, $api_key);
-        if ( isset($result['result']) ) {
-            $text_result = '';
-            if ( $result['result'] != 'EXISTS' ) {
-                $text_result = __('The email doesn`t exist, double check the address.', 'cleantalk-spam-protect') . ' ' . $brandname . '.';
-            } else {
-                $text_result = __('The email exists and is good to use!', 'cleantalk-spam-protect') . ' ' . $brandname . '.';
-            }
-            $result['text_result'] = $text_result;
-            die(json_encode(array('result' => $result)));
+    try {
+        $email = trim($email, " \n\r\t\v\x00");
+        $api_key = $apbct->api_key;
+        $brandname = $apbct->data['wl_mode_enabled'] ? $apbct->data['wl_brandname'] : 'Anti-Spam by CleanTalk';
+        if ( ! $email || ! $api_key ) {
+            throw new \RuntimeException('EMPTY_DATA');
         }
 
-        die(json_encode(array('error' => 'ERROR_CHECKING_EMAIL')));
+        $result = \Cleantalk\ApbctWP\API::methodEmailCheckExist($email, $api_key);
+        if ( ! isset($result['result']) ) {
+            throw new \RuntimeException('ERROR_CHECKING_EMAIL');
+        }
+
+        if ( $result['result'] != 'EXISTS' ) {
+            $text_result = __('The email doesn`t exist, double check the address.', 'cleantalk-spam-protect') . ' ' . $brandname . '.';
+        } else {
+            $text_result = __('The email exists and is good to use!', 'cleantalk-spam-protect') . ' ' . $brandname . '.';
+        }
+        $result['text_result'] = $text_result;
+        $response = array('result' => $result);
+    } catch ( \RuntimeException $e ) {
+        $response = array('error' => $e->getMessage());
     }
-    die(json_encode(array('error' => 'EMPTY_DATA')));
+
+    return $response;
 }
 
 /**
@@ -792,7 +835,7 @@ function apbct_email_check_exist_post()
  */
 function apbct_force_protection_check_bot()
 {
-    die(\Cleantalk\ApbctWP\Antispam\ForceProtection::getInstance()->checkBot());
+    die(\Cleantalk\ApbctWP\Antispam\ForceProtection::getInstance()->checkBotAJAX());
 }
 
 /**
@@ -1532,8 +1575,13 @@ function apbct_need_to_process_unknown_post_request()
 function apbct_check_post_for_no_cookie_data($data = array(), $level = 0, $array_mapping = array())
 {
     //top level check
-    if ( Post::get('ct_no_cookie_hidden_field') ) {
-        return array('data' => Post::get('ct_no_cookie_hidden_field'), 'mapping' => array('ct_no_cookie_hidden_field'));
+    $top_level_field = Post::get('ct_no_cookie_hidden_field');
+    if ( $top_level_field ) {
+        // The field may come as an array if the hidden field was injected into the form several times
+        if ( is_array($top_level_field) ) {
+            $top_level_field = apbct_get_first_no_cookie_string($top_level_field);
+        }
+        return array('data' => $top_level_field, 'mapping' => array('ct_no_cookie_hidden_field'));
     }
 
     $array = empty($data) ? $_POST : $data;
@@ -1555,6 +1603,24 @@ function apbct_check_post_for_no_cookie_data($data = array(), $level = 0, $array
         }
     }
     return array('data' => false, 'mapping' => null);
+}
+
+/**
+ * Get the first string value from a (possibly nested) array of ct_no_cookie_hidden_field values.
+ *
+ * @param array $values
+ *
+ * @return string|false
+ */
+function apbct_get_first_no_cookie_string($values)
+{
+    $found = false;
+    array_walk_recursive($values, function ($value) use (&$found) {
+        if ( $found === false && is_string($value) && strpos($value, '_ct_no_cookie_data_') !== false ) {
+            $found = $value;
+        }
+    });
+    return $found;
 }
 
 /**
@@ -1630,7 +1696,7 @@ function apbct_filter_post_no_cookie_data($map)
                 break;
         }
         $_POST = $cleared_post;
-    } catch ( Exception $e ) {
+    } catch ( \Throwable $e ) {
         return;
     }
 }
@@ -1649,6 +1715,10 @@ function apbct_filter_post_no_cookie_data($map)
  */
 function apbct_clear_query_from_service_fields($query_string, $service_field_name = '')
 {
+    if ( ! is_string($query_string) ) {
+        return false;
+    }
+
     $pattern = empty($service_field_name)
         ? '/(&?ct_bot_detector_event_token=|&?apbct_visible_fields=|&?ct_no_cookie_hidden_field=)/'
         : '/&?' . $service_field_name . '=/';

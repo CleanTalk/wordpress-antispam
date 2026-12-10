@@ -12,6 +12,30 @@ use Cleantalk\Common\TT;
 class SFWUpdateHelper
 {
     /**
+     * Converts queue stage errors to a readable string.
+     * Stage errors are collected per try and each try error could be an array of messages.
+     *
+     * @param mixed $errors
+     *
+     * @return string
+     */
+    public static function stageErrorsToString($errors)
+    {
+        if ( ! is_array($errors) ) {
+            return TT::toString($errors);
+        }
+
+        $messages = array();
+        array_walk_recursive($errors, static function ($message) use (&$messages) {
+            if ( is_scalar($message) && (string)$message !== '' ) {
+                $messages[] = (string)$message;
+            }
+        });
+
+        return implode('; ', array_unique($messages));
+    }
+
+    /**
      *  SFW UPDATE INNER FUNCTIONS *
      */
     /**
@@ -121,6 +145,7 @@ class SFWUpdateHelper
                 if ( file_exists($file_path) ) {
                     unlink($file_path);
                 }
+                return ['result' => "processCK result: expected_networks_count: $expected_networks_count, expected_ua_count: $expected_ua_count"];
             } else {
                 return array('error' => 'Can not unpack datafile');
             }
