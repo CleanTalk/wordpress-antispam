@@ -4,6 +4,11 @@ namespace Cleantalk\Antispam\Integrations;
 
 final class ElementorProAtomicForms
 {
+    /**
+     * Callback registered in the integrations registry.
+     *
+     * @psalm-suppress PossiblyUnusedMethod
+     */
     public static function checkSpam($is_spam, $form_fields): bool
     {
         global $apbct, $cleantalk_executed;
@@ -28,12 +33,14 @@ final class ElementorProAtomicForms
 
         if ( isset($result['ct_result']->allow) && (int)$result['ct_result']->allow === 0 ) {
             wp_send_json_error(array('message' => $result['ct_result']->comment));
-            return true;
         }
 
         return false;
     }
 
+    /**
+     * @return array{email: string, nickname: string, message: array}
+     */
     public static function getDataForChecking($fields): array
     {
         $message = array();
@@ -73,6 +80,7 @@ final class ElementorProAtomicForms
             $labels[$key] = self::sanitize($field['label'] ?? '');
         }
 
+        /** @var array $message */
         $message = apbct__filter_form_data($message);
         $email = '';
         $email_key = null;
@@ -100,7 +108,10 @@ final class ElementorProAtomicForms
 
         return array(
             'email'    => $email,
-            'nickname' => $names['full'] ?? trim(($names['first'] ?? '') . ' ' . ($names['last'] ?? '')),
+            'nickname' => $names['full'] ?? trim(
+                ($names['first'] ?? '') . ' ' . ($names['last'] ?? ''),
+                " \n\r\t\v\x00"
+            ),
             'message'  => $message,
         );
     }
@@ -112,7 +123,7 @@ final class ElementorProAtomicForms
 
     private static function getNamePart(string $name): string
     {
-        $name = trim(preg_replace('/[^a-z]+/', ' ', strtolower($name)));
+        $name = trim(preg_replace('/[^a-z]+/', ' ', strtolower($name)), " \n\r\t\v\x00");
         if ( preg_match('/\b(first|given) name$/', $name) ) {
             return 'first';
         }
