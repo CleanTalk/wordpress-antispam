@@ -147,14 +147,24 @@ class TestPiotnetAddonsForElementorPro extends TestCase
 
     public function testGetDataForChecking_IncludesEventTokenFromCookie()
     {
+        global $apbct;
+
         // Arrange
         Post::getInstance()->variables = [];
         $_POST = $this->post;
         Cookie::getInstance()->variables = [];
-        $_COOKIE['ct_bot_detector_event_token'] = 'test_event_token_12345';
+        $original_cookies = $_COOKIE;
+        $original_cookie_mode = $apbct->data['cookies_type'];
+        $apbct->data['cookies_type'] = 'native';
+        $_COOKIE[apbct__get_cookie_prefix() . 'ct_bot_detector_event_token'] = 'test_event_token_12345';
 
         // Act
-        $result = $this->piotnet->getDataForChecking(null);
+        try {
+            $result = $this->piotnet->getDataForChecking(null);
+        } finally {
+            $_COOKIE = $original_cookies;
+            $apbct->data['cookies_type'] = $original_cookie_mode;
+        }
 
         // Assert
         $this->assertArrayHasKey('event_token', $result);
