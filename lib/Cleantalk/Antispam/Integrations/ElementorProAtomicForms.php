@@ -9,7 +9,7 @@ final class ElementorProAtomicForms
         global $apbct, $cleantalk_executed;
 
         if (
-            $is_spam || $cleantalk_executed || empty($apbct->settings['forms__contact_forms_test']) ||
+            $is_spam || $cleantalk_executed ||
             (empty($apbct->settings['data__protect_logged_in']) && is_user_logged_in())
         ) {
             return (bool)$is_spam;

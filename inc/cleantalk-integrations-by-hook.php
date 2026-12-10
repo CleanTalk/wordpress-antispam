@@ -282,6 +282,13 @@ $apbct_active_integrations = array(
         'ajax'    => true,
         'ajax_and_post' => true
     ),
+    'ElementorProAtomicForms' => array(
+        'hook'          => 'elementor_pro/atomic_forms/spam_check',
+        'setting'       => 'forms__contact_forms_test',
+        'callback'      => array(ElementorProAtomicForms::class, 'checkSpam'),
+        'priority'      => 20,
+        'accepted_args' => 2,
+    ),
     'AvadaBuilderFusionForm' => array(
         'hook'    => [
             'fusion_form_submit_form_to_database_email',
@@ -546,8 +553,6 @@ $apbct_active_integrations = array(
         'ajax_and_post' => true
     ),
 );
-
-add_filter('elementor_pro/atomic_forms/spam_check', array(ElementorProAtomicForms::class, 'checkSpam'), 20, 2);
 
 add_action('plugins_loaded', function () use ($apbct_active_integrations) {
     global $apbct;
