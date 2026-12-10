@@ -1,5 +1,7 @@
 <?php
 
+use Cleantalk\Antispam\Integrations\ElementorProAtomicForms;
+
 // Prevent direct call
 if ( ! defined('ABSPATH') ) {
     die('Not allowed!');
@@ -544,6 +546,8 @@ $apbct_active_integrations = array(
         'ajax_and_post' => true
     ),
 );
+
+add_filter('elementor_pro/atomic_forms/spam_check', array(ElementorProAtomicForms::class, 'checkSpam'), 20, 2);
 
 add_action('plugins_loaded', function () use ($apbct_active_integrations) {
     global $apbct;
