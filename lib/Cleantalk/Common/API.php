@@ -298,10 +298,16 @@ class API
      */
     public static function methodSfwLogs($api_key, $data)
     {
+        // User-Agents and URLs of blocked visitors could contain invalid UTF-8, json_encode() fails on them
+        $data_json = json_encode($data, JSON_INVALID_UTF8_SUBSTITUTE);
+        if ( $data_json === false ) {
+            return array('error' => 'SFW_LOGS_JSON_ENCODE_ERROR: ' . json_last_error_msg());
+        }
+
         $request = array(
             'auth_key'    => $api_key,
             'method_name' => 'sfw_logs',
-            'data'        => json_encode($data),
+            'data'        => $data_json,
             'rows'        => count($data),
             'timestamp'   => time()
         );

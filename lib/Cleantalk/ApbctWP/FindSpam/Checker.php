@@ -120,9 +120,9 @@ abstract class Checker
                 _e("Continue check", 'cleantalk-spam-protect'); ?></button><?php
             } ?>
             <p class="ct_check_params_desc">
-                <?php _e(
-                    "The plugin will check all $this->page_slug against blacklists database and show you senders that have spam activity on other websites.",
-                    'cleantalk-spam-protect'
+                <?php printf(
+                    esc_html__('The plugin will check all %s against blacklists database and show you senders that have spam activity on other websites.', 'cleantalk-spam-protect'),
+                    esc_html($this->page_slug)
                 ); ?>
             </p>
             <p class="ct_check_params_desc">
@@ -134,9 +134,9 @@ abstract class Checker
                         _e("Accurate check", 'cleantalk-spam-protect'); ?></strong></label>
             </div>
             <p class="ct_check_params_desc">
-                <?php _e(
-                    "Allows to use $this->page_slug's dates to perform more accurate check. Could seriously slow down the check.",
-                    'cleantalk-spam-protect'
+                <?php printf(
+                    esc_html__('Allows to use %s\'s dates to perform more accurate check. Could seriously slow down the check.', 'cleantalk-spam-protect'),
+                    esc_html($this->page_slug)
                 ); ?>
             </p>
             <br/>
@@ -167,9 +167,9 @@ abstract class Checker
             </div>
             <div class="ct_check_params_desc">
                 <p><?php
-                    esc_html_e(
-                        "Begin/end dates of creation $this->page_slug to check. If no date is specified, the plugin will check all entries.",
-                        'cleantalk-spam-protect'
+                    printf(
+                        esc_html__('Begin/end dates of creation %s to check. If no date is specified, the plugin will check all entries.', 'cleantalk-spam-protect'),
+                        esc_html($this->page_slug)
                     ); ?></p>
             </div>
             <br>
@@ -188,9 +188,10 @@ abstract class Checker
         </div>
         <div id="ct_working_message">
             <?php
-            _e(
-                "Please wait for a while. " . $apbct->data['wl_brandname_short'] . " is checking all $this->page_slug via blacklist database at cleantalk.org. You will have option to delete found spam $this->page_slug after plugin finish.",
-                'cleantalk-spam-protect'
+            printf(
+                esc_html__('Please wait for a while. %1$s is checking all %2$s via blacklist database at cleantalk.org. You will have option to delete found spam %2$s after plugin finish.', 'cleantalk-spam-protect'),
+                esc_html($apbct->data['wl_brandname_short']),
+                esc_html($this->page_slug)
             ); ?>
         </div>
 

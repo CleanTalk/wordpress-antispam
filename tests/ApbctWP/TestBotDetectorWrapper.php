@@ -33,12 +33,15 @@ class TestBotDetectorWrapper extends ApbctTestCase
     private $requests;
     private $previous_api_transports;
     private $previous_http_setting;
+    private $previous_key_is_ok;
 
     protected function setUp(): void
     {
         global $apbct;
 
         $apbct->api_key = self::TEST_KEY;
+        $this->previous_key_is_ok = $apbct->data['key_is_ok'];
+        $apbct->data['key_is_ok'] = true;
         $apbct->data['bot_detector_enabled'] = 1;
         delete_option(self::OPTION);
 
@@ -63,6 +66,7 @@ class TestBotDetectorWrapper extends ApbctTestCase
         TestBotDetectorWrapperApiTransport::$callback = null;
         Requests::$transport = $this->previous_api_transports;
         $apbct->settings['wp__use_builtin_http_api'] = $this->previous_http_setting;
+        $apbct->data['key_is_ok'] = $this->previous_key_is_ok;
         remove_filter('pre_http_request', array($this, 'mockHttpRequest'), 10);
         delete_option(self::OPTION);
     }
@@ -159,6 +163,17 @@ class TestBotDetectorWrapper extends ApbctTestCase
             'wrapper unavailable' => array($valid_response, 200, self::WRAPPER_BODY, 404, 2),
             'unexpected body' => array($valid_response, 200, '<html>Not a wrapper</html>', 200, 2),
         );
+    }
+
+    public function testInvalidAccessKeyDoesNotRequestTheApi(): void
+    {
+        global $apbct;
+
+        $apbct->data['key_is_ok'] = false;
+        BotDetectorService::updateWrapperUrl();
+
+        $this->assertSame(array(), $this->requests);
+        $this->assertSame(self::DEFAULT_URL, BotDetectorService::getWrapperUrl());
     }
 
     public function testPreviouslyStoredUrlOutsideTrustedDomainsIsIgnored(): void

@@ -4,7 +4,7 @@
   Plugin Name: Anti-Spam by CleanTalk
   Plugin URI: https://cleantalk.org
   Description: Max power, all-in-one, no Captcha, premium anti-spam plugin. No comment spam, no registration spam, no contact spam, protects any WordPress forms.
-  Version: 6.93.99-dev
+  Version: 6.94.99-dev
   Author: CleanTalk - Anti-Spam Protection <welcome@cleantalk.org>
   Author URI: https://cleantalk.org
   Text Domain: cleantalk-spam-protect
@@ -1457,13 +1457,7 @@ function apbct_sfw_update__worker($checker_work = false)
         $queue->saveQueue($queue->queue);
         foreach ( $queue->queue['stages'] as $stage ) {
             if ( isset($stage['error']) ) {
-                //there could be an array of errors of files processed
-                if ( is_array($stage['error']) ) {
-                    $error = implode(" ", array_values($stage['error']));
-                } else {
-                    $error = $stage['error'];
-                }
-                $apbct->errorAdd('sfw_update', $error);
+                $apbct->errorAdd('sfw_update', SFWUpdateHelper::stageErrorsToString($stage['error']));
             }
         }
 
@@ -2014,6 +2008,7 @@ function ct_sfw_send_logs($api_key = '')
     if (
         time() - $apbct->stats['sfw']['sending_logs__timestamp'] < 180 ||
         empty($api_key) ||
+        empty($apbct->data['key_is_ok']) ||
         $apbct->settings['sfw__enabled'] != 1 ||
         apbct__is_hosting_license()
     ) {
@@ -2544,6 +2539,20 @@ function cleantalk_get_brief_data($api_key = null)
     global $apbct;
 
     $api_key = is_null($api_key) ? $apbct->api_key : $api_key;
+
+    // Do not call API with the key rejected by the cloud. Keep the widget "invalid key" state as API returns it.
+    if ( empty($apbct->data['key_is_ok']) ) {
+        $invalid_key_brief_data = array_merge(
+            $apbct->default_data['brief_data'],
+            array('error' => 'KEY_IS_NOT_VALID', 'error_no' => 6)
+        );
+        // Save only on the state change to avoid rewriting the whole data option on every call
+        if ( $apbct->data['brief_data'] != $invalid_key_brief_data ) {
+            $apbct->data['brief_data'] = $invalid_key_brief_data;
+            $apbct->saveData();
+        }
+        return;
+    }
 
     $apbct->data['brief_data'] = API::methodGetAntispamReportBreif($api_key);
 

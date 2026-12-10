@@ -1253,7 +1253,12 @@ class Woocommerce extends IntegrationByClassBase
 
         foreach ( $wp_filter[$page_hook]->callbacks as $priority => $callbacks ) {
             foreach ( $callbacks as $callback ) {
-                if ( ! is_array($callback['function']) || ! isset($callback['function'][0]) || ! is_object($callback['function'][0]) ) {
+                if (
+                    ! is_array($callback['function'])
+                    || ! isset($callback['function'][0], $callback['function'][1])
+                    || ! is_object($callback['function'][0])
+                    || ! is_string($callback['function'][1])
+                ) {
                     continue;
                 }
 
