@@ -2,8 +2,6 @@
 
 namespace Cleantalk\Antispam\Integrations;
 
-use Cleantalk\ApbctWP\GetFieldsAny;
-
 final class ElementorProAtomicForms
 {
     public static function checkSpam($is_spam, $form_fields): bool
@@ -20,22 +18,11 @@ final class ElementorProAtomicForms
         // Keep exclusions for both existing POST paths and the form's configured field names.
         $post = apply_filters('apbct__filter_post', array_replace($_POST, array('form_fields' => $form_fields)));
         $submission = self::getDataForChecking($post['form_fields'] ?? array());
-        $visibility = GetFieldsAny::getVisibleFieldsData(array(), false, true);
-        $sender_info = array();
-        if ( $visibility ) {
-            $sender_info = array(
-                'apbct_visible_fields'   => $visibility['visible_fields'],
-                'form_visible_inputs'    => (int)$visibility['visible_fields_count'],
-                'apbct_invisible_fields' => is_string($visibility['invisible_fields'] ?? null) ? $visibility['invisible_fields'] : '',
-                'form_invisible_inputs'  => is_numeric($visibility['invisible_fields_count'] ?? null) ? (int)$visibility['invisible_fields_count'] : 0,
-            );
-        }
 
         $result = apbct_base_call(array(
             'message'         => wp_json_encode($submission['message']),
             'sender_email'    => $submission['email'],
             'sender_nickname' => $submission['nickname'],
-            'sender_info'     => $sender_info,
             'post_info'       => array('comment_type' => 'contact_form_wordpress_elementorproatomicforms'),
         ));
 

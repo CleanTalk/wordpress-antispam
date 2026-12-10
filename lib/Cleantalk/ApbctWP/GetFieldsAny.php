@@ -487,10 +487,9 @@ class GetFieldsAny
      *
      * @param array $custom_input_array array of custom form data
      * @param bool $skip_comparing Do skip comparing provided request fields with present in apbct_visible_fields collection. Useful for integrations.
-     * @param bool $prefer_post Prefer visibility attached to this request over page-wide cookie data.
      * @return array|string[]
      */
-    public static function getVisibleFieldsData(array $custom_input_array = [], bool $skip_comparing = false, bool $prefer_post = false): array
+    public static function getVisibleFieldsData(array $custom_input_array = [], bool $skip_comparing = false): array
     {
         $skip_comparing = !empty($custom_input_array) && $skip_comparing;
         // get from Cookies::
@@ -503,7 +502,7 @@ class GetFieldsAny
         $from_post = !empty($input_array_source) ? $input_array_source : $global_post_source;
         $from_post = @base64_decode($from_post);
 
-        $current_fields_collection = self::getFieldsDataForCurrentRequest($prefer_post && $from_post ? array() : $from_cookies, $from_post);
+        $current_fields_collection = self::getFieldsDataForCurrentRequest($from_cookies, $from_post);
 
         $result = array();
 
@@ -529,9 +528,6 @@ class GetFieldsAny
                 if ( isset($fields_string, $count) ) {
                     // parse string to get fields array
                     $fields_array = explode(' ', $fields_string);
-                    if ( $prefer_post && isset($current_fields['invisible_fields']) && is_string($current_fields['invisible_fields']) ) {
-                        $fields_array = array_merge($fields_array, explode(' ', $current_fields['invisible_fields']));
-                    }
                     // if is intersected with current post fields - that's it
                     if ($skip_comparing || count(array_intersect(array_keys($post_fields_to_check), $fields_array)) > 0) {
                         $result = ! empty($current_fields) && is_array($current_fields) ? $current_fields : array();
