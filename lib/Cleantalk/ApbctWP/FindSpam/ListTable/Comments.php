@@ -126,8 +126,8 @@ class Comments extends \Cleantalk\ApbctWP\CleantalkListTable
         $column_content .= sprintf(
             __('Submitted on <a href="%1$s">%2$s at %3$s</a>'),
             get_comment_link($id),
-            get_comment_date(__('Y/m/d'), $id),
-            get_comment_date(get_option('time_format'), $id)
+            get_comment_date(__('Y/m/d'), $id) ?: '',
+            get_comment_date(get_option('time_format'), $id) ?: ''
         );
 
         $column_content .= '</div>';
@@ -292,12 +292,16 @@ class Comments extends \Cleantalk\ApbctWP\CleantalkListTable
 
     public function approveSpam($id)
     {
-        $comment_meta = delete_comment_meta((int)$id, 'ct_marked_as_spam');
+        $id = (int)$id;
+        if ( $id < 1 ) {
+            return;
+        }
+        $comment_meta = delete_comment_meta($id, 'ct_marked_as_spam');
 
         if ( $comment_meta ) {
-            wp_set_comment_status((int)$id, '1');
-            update_comment_meta((int)$id, 'ct_marked_as_approved', '1');
-            apbct_comment__send_feedback((int)$id, 'approve', false, true);
+            wp_set_comment_status($id, '1');
+            update_comment_meta($id, 'ct_marked_as_approved', '1');
+            apbct_comment__send_feedback($id, 'approve', false, true);
         }
     }
 
@@ -305,11 +309,13 @@ class Comments extends \Cleantalk\ApbctWP\CleantalkListTable
     {
         if ( ! empty($ids) ) {
             foreach ( $ids as $id ) {
+                $id = (int)$id;
                 // Only act on comments that were marked as spam by CleanTalk
-                if ( ! delete_comment_meta((int)$id, 'ct_marked_as_spam') ) {
+                $marked_as_spam = $id > 0 && delete_comment_meta($id, 'ct_marked_as_spam');
+                if ( ! $marked_as_spam ) {
                     continue;
                 }
-                $comment = get_comment((int)$id);
+                $comment = get_comment($id);
                 if (is_int($comment) || $comment instanceof \WP_Comment) {
                     wp_trash_comment($comment);
                 }
@@ -321,11 +327,13 @@ class Comments extends \Cleantalk\ApbctWP\CleantalkListTable
     {
         if ( ! empty($ids) ) {
             foreach ( $ids as $id ) {
+                $id = (int)$id;
                 // Only act on comments that were marked as spam by CleanTalk
-                if ( ! delete_comment_meta((int)$id, 'ct_marked_as_spam') ) {
+                $marked_as_spam = $id > 0 && delete_comment_meta($id, 'ct_marked_as_spam');
+                if ( ! $marked_as_spam ) {
                     continue;
                 }
-                $comment = get_comment((int)$id);
+                $comment = get_comment($id);
                 if (is_int($comment) || $comment instanceof \WP_Comment) {
                     wp_spam_comment($comment);
                 }

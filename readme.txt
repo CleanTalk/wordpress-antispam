@@ -4,7 +4,7 @@ Tags: spam, antispam, anti-spam, captcha, firewall
 Requires at least: 4.7
 Tested up to: 7.2
 Requires PHP: 7.2
-Stable tag: 6.93
+Stable tag: 6.94
 License: GPLv2
 
 Advanced antispam for comments, fake registrations, orders & contact forms spam. No CAPTCHA, FireWall and honeypot. We catch spam others miss!
@@ -423,6 +423,15 @@ CleanTalk stops up to 99.998% of spam bots, so you can disable other anti-spam p
 12. SpamFireWall in action. It blocks the most active and well-known spam bots before they reach your website’s content.
 
 == Changelog ==
+
+= 6.94 08.12.2026 =
+* Fix. CI. Pass static checks with WordPress 7.2.
+* Fix. External forms. Protect forms decoded by Force Protection.
+* Fix. Block page. Use WordPress status headers on PHP 8.5.
+* Fix. BriefData. Saving brief_data only when changing
+* Fix. Api. 501 error correction, key verification before API call, sfw_logs parsing
+* Fix. Queue. Edit the false SFW update notification, edit the parsing of nested arrays
+* Fix. Common. No cookie data gathering fixed.
 
 = 6.93 25.11.2026 =
 * Fix. Comments. Email indicator and Real Person Badge display.
