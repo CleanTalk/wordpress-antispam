@@ -2,47 +2,33 @@
 
 namespace Cleantalk\Antispam\Integrations;
 
-final class ElementorProAtomicForms
+class ElementorProAtomicForms extends IntegrationBase
 {
-    /**
-     * Callback registered in the integrations registry.
-     *
-     * @psalm-suppress PossiblyUnusedMethod
-     */
-    public static function checkSpam($is_spam, $form_fields): bool
+    public function doPrepareActions($argument): bool
     {
         global $apbct, $cleantalk_executed;
 
-        if (
-            $is_spam || $cleantalk_executed ||
-            (empty($apbct->settings['data__protect_logged_in']) && is_user_logged_in())
-        ) {
-            return (bool)$is_spam;
-        }
-
-        // Keep exclusions for both existing POST paths and the form's configured field names.
-        $post = apply_filters('apbct__filter_post', array_replace($_POST, array('form_fields' => $form_fields)));
-        $submission = self::getDataForChecking($post['form_fields'] ?? array());
-
-        $result = apbct_base_call(array(
-            'message'         => wp_json_encode($submission['message']),
-            'sender_email'    => $submission['email'],
-            'sender_nickname' => $submission['nickname'],
-            'post_info'       => array('comment_type' => 'contact_form_wordpress_elementorproatomicforms'),
-        ));
-
-        if ( isset($result['ct_result']->allow) && (int)$result['ct_result']->allow === 0 ) {
-            wp_send_json_error(array('message' => $result['ct_result']->comment));
-        }
-
-        return false;
+        // The first argument is the verdict from Elementor and earlier spam filters.
+        return !$argument && !$cleantalk_executed &&
+            (!empty($apbct->settings['data__protect_logged_in']) || !is_user_logged_in());
     }
 
     /**
-     * @return array{email: string, nickname: string, message: array}
+     * @return array{email: string, nickname: string, message: array}|null
      */
-    public static function getDataForChecking($fields): array
+    public function getDataForChecking($argument)
     {
+        $form_fields = $_POST['form_fields'] ?? null;
+        if ( empty($form_fields) || !is_array($form_fields) ) {
+            return null;
+        }
+
+        // Elementor also unslashes the fields before running its spam filter.
+        $post = apply_filters('apbct__filter_post', array_replace($_POST, array(
+            'form_fields' => wp_unslash($form_fields),
+        )));
+        $fields = $post['form_fields'] ?? array();
+
         $message = array();
         $types = array();
         $labels = array();
@@ -114,6 +100,11 @@ final class ElementorProAtomicForms
             ),
             'message'  => $message,
         );
+    }
+
+    public function doBlock($message)
+    {
+        wp_send_json_error(array('message' => $message));
     }
 
     private static function sanitize($value): string

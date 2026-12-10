@@ -45,32 +45,31 @@ class Integrations
             // Bind integration name explicitly: several integrations can share the same hook
             // (init, wp_loaded, ...), and getCurrentIntegrationTriggered() would always
             // resolve to the first one in the list.
-            $callback = $integration_info['callback'] ?? function ($argument = null) use ($integration_name) {
+            $callback = function ($argument = null) use ($integration_name) {
                 return $this->checkSpam($argument, $integration_name);
             };
 
             $priority = isset($integration_info['priority']) ? (int)$integration_info['priority'] : 10;
-            $accepted_args = (int)($integration_info['accepted_args'] ?? 1);
 
             if ( $integration_info['ajax'] ) {
                 if ( is_array($integration_info['hook']) ) {
                     foreach ( $integration_info['hook'] as $hook ) {
-                        add_action('wp_ajax_' . $hook, $callback, 1, $accepted_args);
-                        add_action('wp_ajax_nopriv_' . $hook, $callback, 1, $accepted_args);
+                        add_action('wp_ajax_' . $hook, $callback, 1);
+                        add_action('wp_ajax_nopriv_' . $hook, $callback, 1);
                     }
                 } else {
-                    add_action('wp_ajax_' . $integration_info['hook'], $callback, 1, $accepted_args);
-                    add_action('wp_ajax_nopriv_' . $integration_info['hook'], $callback, 1, $accepted_args);
+                    add_action('wp_ajax_' . $integration_info['hook'], $callback, 1);
+                    add_action('wp_ajax_nopriv_' . $integration_info['hook'], $callback, 1);
                 }
             }
 
             if ( !$integration_info['ajax'] || !empty($integration_info['ajax_and_post']) ) {
                 if ( is_array($integration_info['hook']) ) {
                     foreach ( $integration_info['hook'] as $hook ) {
-                        add_action($hook, $callback, $priority, $accepted_args);
+                        add_action($hook, $callback, $priority);
                     }
                 } else {
-                    add_action($integration_info['hook'], $callback, $priority, $accepted_args);
+                    add_action($integration_info['hook'], $callback, $priority);
                 }
             }
         }

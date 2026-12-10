@@ -1,7 +1,5 @@
 <?php
 
-use Cleantalk\Antispam\Integrations\ElementorProAtomicForms;
-
 // Prevent direct call
 if ( ! defined('ABSPATH') ) {
     die('Not allowed!');
@@ -283,11 +281,10 @@ $apbct_active_integrations = array(
         'ajax_and_post' => true
     ),
     'ElementorProAtomicForms' => array(
-        'hook'          => 'elementor_pro/atomic_forms/spam_check',
-        'setting'       => 'forms__contact_forms_test',
-        'callback'      => array(ElementorProAtomicForms::class, 'checkSpam'),
-        'priority'      => 20,
-        'accepted_args' => 2,
+        'hook'     => 'elementor_pro/atomic_forms/spam_check',
+        'setting'  => 'forms__contact_forms_test',
+        'ajax'     => false,
+        'priority' => 20,
     ),
     'AvadaBuilderFusionForm' => array(
         'hook'    => [
