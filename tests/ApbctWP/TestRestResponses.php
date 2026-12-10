@@ -92,7 +92,9 @@ class TestRestResponses extends TestCase
             $callback = $routes['/cleantalk-antispam/v1/' . $route][0]['callback'];
             $this->assertSame(array($controller, $method), $callback);
             $reflection = new \ReflectionMethod($controller, $method);
-            $this->assertSame(\WP_REST_Response::class, (string)$reflection->getReturnType());
+            $return_type = $reflection->getReturnType();
+            $this->assertInstanceOf(\ReflectionNamedType::class, $return_type);
+            $this->assertSame(\WP_REST_Response::class, $return_type->getName());
         }
     }
 

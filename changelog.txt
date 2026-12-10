@@ -1,5 +1,14 @@
 == Changelog ==
 
+= 6.94 08.12.2026 =
+* Fix. CI. Pass static checks with WordPress 7.2.
+* Fix. External forms. Protect forms decoded by Force Protection.
+* Fix. Block page. Use WordPress status headers on PHP 8.5.
+* Fix. BriefData. Saving brief_data only when changing
+* Fix. Api. 501 error correction, key verification before API call, sfw_logs parsing
+* Fix. Queue. Edit the false SFW update notification, edit the parsing of nested arrays
+* Fix. Common. No cookie data gathering fixed.
+
 = 6.93 25.11.2026 =
 * Fix. Comments. Email indicator and Real Person Badge display.
 * Fix. General. Contact form exclusions. (#933)

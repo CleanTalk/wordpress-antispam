@@ -3,6 +3,7 @@
 namespace Cleantalk\ApbctWP\FindSpam\ListTable;
 
 use Cleantalk\ApbctWP\Variables\Request;
+use Cleantalk\Common\TT;
 
 class UsersScan extends Users
 {
@@ -12,8 +13,8 @@ class UsersScan extends Users
         $per_page_option = !is_null($current_screen)
             ? ($current_screen->get_option('per_page', 'option') ?? '10')
             : '10';
-        $per_page        = get_user_meta(get_current_user_id(), $per_page_option, true);
-        if ( ! $per_page ) {
+        $per_page        = TT::toInt(get_user_meta(get_current_user_id(), $per_page_option, true));
+        if ( $per_page < 1 ) {
             $per_page = 10;
         }
 

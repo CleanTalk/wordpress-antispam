@@ -448,6 +448,13 @@ function apbctReplaceInputsValuesFromOtherForm(formSource, formTarget) {
 // clear protected iframes list
 ctProtectOutsideFunctionalClearLocalStorage();
 
+// Force protection can restore a form after the initial external-form scan.
+document.addEventListener('apbctForceProtectionDecoded', function() {
+    if (+ctPublic.settings__forms__check_external) {
+        ctProtectExternal();
+    }
+});
+
 window.addEventListener('load', function() {
     if ( ! +ctPublic.settings__forms__check_external ) {
         return;
