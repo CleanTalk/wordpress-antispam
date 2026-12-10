@@ -280,6 +280,12 @@ $apbct_active_integrations = array(
         'ajax'    => true,
         'ajax_and_post' => true
     ),
+    'ElementorProAtomicForms' => array(
+        'hook'     => 'elementor_pro/atomic_forms/spam_check',
+        'setting'  => 'forms__contact_forms_test',
+        'ajax'     => false,
+        'priority' => 20,
+    ),
     'AvadaBuilderFusionForm' => array(
         'hook'    => [
             'fusion_form_submit_form_to_database_email',

@@ -176,19 +176,20 @@ class TestCleantalkExternalFormsForceAjax extends TestCase
             'email' => 'test@example.com',
         );
 
-        // Add a filter to modify the POST data
-        add_filter('apbct__filter_post', function($post_data) {
+        $post_filter = static function ($post_data) {
             $post_data['filtered'] = true;
             return $post_data;
-        });
+        };
+        add_filter('apbct__filter_post', $post_filter);
 
-        $result = $this->integration->getDataForChecking(null);
+        try {
+            $result = $this->integration->getDataForChecking(null);
+        } finally {
+            remove_filter('apbct__filter_post', $post_filter);
+        }
 
         // Verify the filter was applied (the filtered data should be processed)
         $this->assertIsArray($result);
-
-        // Remove the filter
-        remove_all_filters('apbct__filter_post');
     }
 
     public function testGetDataRemoveAction()
@@ -203,13 +204,17 @@ class TestCleantalkExternalFormsForceAjax extends TestCase
             'no_cache' => '123',
         );
 
-        // Add a filter to modify the POST data
-        add_filter('apbct__filter_post', function($post_data) {
+        $post_filter = static function ($post_data) {
             $post_data['filtered'] = true;
             return $post_data;
-        });
+        };
+        add_filter('apbct__filter_post', $post_filter);
 
-        $result = $this->integration->getDataForChecking(null);
+        try {
+            $result = $this->integration->getDataForChecking(null);
+        } finally {
+            remove_filter('apbct__filter_post', $post_filter);
+        }
 
         // Verify the filter was applied (the filtered data should be processed)
         $this->assertIsArray($result);
@@ -219,9 +224,6 @@ class TestCleantalkExternalFormsForceAjax extends TestCase
         $this->assertStringNotContainsString('123', $message);
         $this->assertStringNotContainsString('Test Name', $message);
         $this->assertStringContainsString('test msg', $message);
-
-        // Remove the filter
-        remove_all_filters('apbct__filter_post');
     }
 
     /**
