@@ -11,7 +11,6 @@
   Domain Path: /i18n
 */
 
-use Cleantalk\Antispam\Integrations\ElementorProAtomicForms;
 use Cleantalk\Antispam\ScriptsIntegration\CleantalkScriptsIntegrator;
 use Cleantalk\Antispam\ProtectByShortcode;
 use Cleantalk\ApbctWP\Activator;
@@ -798,9 +797,6 @@ if ( is_admin() || is_network_admin() ) {
             )
         ) {
             add_action('plugins_loaded', function () use ($apbct) {
-                if ( ElementorProAtomicForms::usesNativeSpamCheck() ) {
-                    return;
-                }
                 if ( ! apbct_is_user_logged_in() || $apbct->settings['data__protect_logged_in'] == 1 ) {
                     ct_ajax_hook();
                 }

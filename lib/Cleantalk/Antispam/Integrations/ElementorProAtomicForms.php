@@ -3,28 +3,17 @@
 namespace Cleantalk\Antispam\Integrations;
 
 use Cleantalk\ApbctWP\GetFieldsAny;
-use Cleantalk\ApbctWP\Variables\Post;
 
 final class ElementorProAtomicForms
 {
-    public static function usesNativeSpamCheck(): bool
-    {
-        global $apbct;
-
-        return Post::equal('action', 'elementor_pro_atomic_forms_send_form')
-            && !empty($apbct->settings['forms__contact_forms_test'])
-            && defined('ELEMENTOR_PRO_VERSION')
-            && version_compare(ELEMENTOR_PRO_VERSION, '4.0', '>=')
-            && wp_doing_ajax()
-            && apbct_matches_request_url(admin_url('admin-ajax.php'));
-    }
-
     public static function checkSpam($is_spam, $form_fields): bool
     {
         global $apbct, $cleantalk_executed;
 
-        if ( $is_spam || $cleantalk_executed || !self::usesNativeSpamCheck()
-            || (empty($apbct->settings['data__protect_logged_in']) && is_user_logged_in()) ) {
+        if (
+            $is_spam || $cleantalk_executed || empty($apbct->settings['forms__contact_forms_test']) ||
+            (empty($apbct->settings['data__protect_logged_in']) && is_user_logged_in())
+        ) {
             return (bool)$is_spam;
         }
 
