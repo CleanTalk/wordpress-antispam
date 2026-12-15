@@ -801,7 +801,7 @@ class HtmlBufferRewriter
         if ( $native ) {
             $processor = $this->createProcessor($html);
             if ( $processor === null
-                || ! $processor->next_tag('FORM')
+                || ! $processor->next_tag(array('tag_name' => 'FORM'))
                 || ! $processor->set_attribute('action', $this->local_action)
                 || ! $processor->set_attribute('method', 'POST')
             ) {

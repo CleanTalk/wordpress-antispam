@@ -624,11 +624,11 @@ function apbct_settings__set_fields()
                     ),
                 ),
                 'data__pixel'                          => array(
-                    'title'       => __('Add a ' . $apbct->data["wl_brandname_short"] . ' Pixel to improve IP-detection', 'cleantalk-spam-protect'),
+                    'title'       => sprintf(__('Add a %s Pixel to improve IP-detection', 'cleantalk-spam-protect'), $apbct->data["wl_brandname_short"]),
                     'description' =>
-                        __(
-                            'Upload small graphic file from ' . $apbct->data["wl_brandname_short"] . '\'s server to improve IP-detection.',
-                            'cleantalk-spam-protect'
+                        sprintf(
+                            __('Upload small graphic file from %s\'s server to improve IP-detection.', 'cleantalk-spam-protect'),
+                            $apbct->data["wl_brandname_short"]
                         )
                         . '<br>'
                         . __(
@@ -3419,7 +3419,8 @@ function apbct_settings__get_long_descriptions_data()
         'comments__hide_website_field' => array(
             'title' => __('Hide the "Website" field', 'cleantalk-spam-protect'),
             'desc'  => sprintf(
-                __('This «Website» field is frequently used by spammers to place spam links in it. ' . esc_html($apbct->data['wl_brandname']) . ' helps you protect your WordPress website comments by hiding this field off. %s', 'cleantalk-spam-protect'),
+                __('This «Website» field is frequently used by spammers to place spam links in it. %1$s helps you protect your WordPress website comments by hiding this field off. %2$s', 'cleantalk-spam-protect'),
+                esc_html($apbct->data['wl_brandname']),
                 '<a href="' . esc_attr(LinkConstructor::buildCleanTalkLink('apbct_hint_comments__hide_website_field', 'help/how-to-hide-website-field-in-wordpress-comments')) . '" target="_blank">' . __('Learn more.', 'cleantalk-spam-protect') . '</a>'
             )
         ),
@@ -3446,12 +3447,13 @@ function apbct_settings__get_long_descriptions_data()
         'sfw__anti_flood' => array(
             'title' => 'Anti-Flood', // Do not to localize this phrase
             'desc'  => sprintf(
-                __(esc_html($apbct->data['wl_brandname']) . ' Anti-Flood — this option is meant to block aggressive bots. You can set the maximum number of website pages your visitors can click on within 1 minute. If any IP exceeds the set number it will get the ' . esc_html($apbct->data['wl_brandname']) . ' blocking screen for 30 seconds. It\'s impossible for the IP to open any website pages while the 30-second timer takes place. %s', 'cleantalk-spam-protect'),
+                __('%1$s Anti-Flood — this option is meant to block aggressive bots. You can set the maximum number of website pages your visitors can click on within 1 minute. If any IP exceeds the set number it will get the %1$s blocking screen for 30 seconds. It\'s impossible for the IP to open any website pages while the 30-second timer takes place. %2$s', 'cleantalk-spam-protect'),
+                esc_html($apbct->data['wl_brandname']),
                 '<a href="' . esc_attr(LinkConstructor::buildCleanTalkLink('apbct_hint_sfw__anti_flood', 'help/anti-flood-and-anti-crawler')) . '#antiflood" target="_blank">' . __('Learn more.', 'cleantalk-spam-protect') . '</a>'
             )
         ),
         'data__pixel' => array(
-            'title' => __(esc_html($apbct->data['wl_brandname']) . ' Pixel', 'cleantalk-spam-protect'),
+            'title' => sprintf(__('%s Pixel', 'cleantalk-spam-protect'), esc_html($apbct->data['wl_brandname'])),
             'desc'  => sprintf(
                 __('It is an «invisible» 1×1px image that the Anti-Spam plugin integrates to your WordPress website. And when someone visits your website the Pixel is triggered and reports this visit and some other data including true IP address. %s', 'cleantalk-spam-protect'),
                 '<a href="' . esc_attr(LinkConstructor::buildCleanTalkLink('apbct_hint_data__pixel', 'introducing-cleantalk-pixel', array(), 'https://blog.cleantalk.org')) . '" target="_blank">' . __('Learn more.', 'cleantalk-spam-protect') . '</a>'

@@ -47,7 +47,7 @@ class WcSpamOrdersFunctions
 
             self::deleteSpamOrderData($order_id);
         } catch (\Exception $e) {
-            wp_send_json_error(esc_html__('Error: ' . $e->getMessage(), 'cleantalk-spam-protect'));
+            wp_send_json_error(sprintf(esc_html__('Error: %s', 'cleantalk-spam-protect'), esc_html($e->getMessage())));
         }
 
         wp_send_json_success();

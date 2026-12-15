@@ -1076,23 +1076,17 @@ class ConnectionReports
             '{{first_row}}<br>{{second_row}}<br>{{list_1}}<br>{{list_api}}{{list_2}}{{sfw_outdated_message}}',
             array(
                 'first_row' => __("Checking this box you allow plugin to send the information about your connection.", 'cleantalk-spam-protect'),
-                'second_row' => esc_html__(
-                    sprintf(
-                        'These reports are to be sent to %s and could contain',
-                        $email
-                    )
+                'second_row' => sprintf(
+                    esc_html__('These reports are to be sent to %s and could contain', 'cleantalk-spam-protect'),
+                    esc_html($email)
                 ),
-                'list_1' => esc_html__(
-                    sprintf(
-                        '- connection status to %s cloud during Anti-Spam request',
-                        TT::toString($brand_name, __('service', 'cleantalk-spam-protect'))
-                    )
+                'list_1' => sprintf(
+                    esc_html__('- connection status to %s cloud during Anti-Spam request', 'cleantalk-spam-protect'),
+                    esc_html(TT::toString($brand_name, __('service', 'cleantalk-spam-protect')))
                 ),
-                'list_api' => esc_html__(
-                    sprintf(
-                        '- connection status to %s cloud during API requests',
-                        TT::toString($brand_name, __('service', 'cleantalk-spam-protect'))
-                    )
+                'list_api' => sprintf(
+                    esc_html__('- connection status to %s cloud during API requests', 'cleantalk-spam-protect'),
+                    esc_html(TT::toString($brand_name, __('service', 'cleantalk-spam-protect')))
                 ),
                 'list_2' => $send_connection_reports__sfw_text,
                 'sfw_outdated_message' => $sfw_outdated_message,
