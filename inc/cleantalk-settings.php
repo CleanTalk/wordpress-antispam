@@ -3412,7 +3412,7 @@ function apbct_settings__get_long_descriptions_data()
         'misc__get_ip' => array(
             'title' => __('Get visitor IP from', 'cleantalk-spam-protect'),
             'desc'  => __(
-                'If a header is selected, the plugin takes the visitor IP address only from this header. If the header is not provided, the plugin uses Remote Addr. Select a header only if your website works behind a CDN or a proxy which sets it, otherwise visitors could spoof their IP address. "Auto" searches the IP address in all known headers. If automatic detection is enabled, the plugin checks once a day which headers really come to the website and changes this option.',
+                'If a header is selected, the plugin takes the visitor IP address only from this header. If the header is not provided, the plugin uses Remote Addr. Select a header only if your website works behind a CDN or a proxy which sets it, otherwise visitors could spoof their IP address. "Auto" uses Remote Addr until the automatic detection selects the header. If automatic detection is enabled, the plugin checks once a day which headers really come to the website and changes this option.',
                 'cleantalk-spam-protect'
             ),
         ),
