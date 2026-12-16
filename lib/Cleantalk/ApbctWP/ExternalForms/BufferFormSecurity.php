@@ -73,7 +73,7 @@ class BufferFormSecurity
     }
 
     /**
-     * Normalize an HTTP(S) URL to scheme, lowercase host and effective port.
+     * Normalize an HTTP(S) URL to scheme, ASCII host and effective port.
      *
      * Referer and home URLs may contain paths; an Origin header must not.
      * Credentials, whitespace and backslashes are rejected instead of repaired.
@@ -105,10 +105,52 @@ class BufferFormSecurity
             return false;
         }
 
+        $host = self::normalizeHost($parts['host']);
+        if ( $host === false ) {
+            return false;
+        }
+
         return array(
             $scheme,
-            strtolower($parts['host']),
+            $host,
             isset($parts['port']) ? $parts['port'] : ($scheme === 'https' ? 443 : 80),
         );
+    }
+
+    /**
+     * Match Unicode home URLs to browser origins without requiring ext-intl.
+     *
+     * Requests provides a Punycode fallback, but does not implement full UTS #46
+     * normalization. ASCII hosts, including IP literals, retain their existing handling.
+     *
+     * @param string $host
+     * @return string|false
+     */
+    private static function normalizeHost($host)
+    {
+        if ( ! preg_match('/[^\x00-\x7F]/', $host) ) {
+            return strtolower($host);
+        }
+
+        if ( function_exists('idn_to_ascii')
+            && defined('IDNA_NONTRANSITIONAL_TO_ASCII')
+            && defined('INTL_IDNA_VARIANT_UTS46')
+        ) {
+            $host = idn_to_ascii($host, IDNA_NONTRANSITIONAL_TO_ASCII, INTL_IDNA_VARIANT_UTS46);
+        } else {
+            try {
+                if ( class_exists('\WpOrg\Requests\IdnaEncoder') ) {
+                    $host = \WpOrg\Requests\IdnaEncoder::encode($host);
+                } elseif ( class_exists('\Requests_IDNAEncoder') ) {
+                    $host = \Requests_IDNAEncoder::encode($host);
+                } else {
+                    return false;
+                }
+            } catch ( \Exception $exception ) {
+                return false;
+            }
+        }
+
+        return is_string($host) && $host !== '' ? strtolower($host) : false;
     }
 }

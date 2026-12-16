@@ -166,8 +166,13 @@ class TestCleantalkExternalFormsBuffer extends TestCase
     /**
      * @dataProvider sourceProvider
      */
-    public function testSourceMustMatchTheConfiguredOrigin($headers, $expected)
+    public function testSourceMustMatchTheConfiguredOrigin($headers, $expected, $home = 'https://site.example/subdir')
     {
+        remove_filter('home_url', $this->home_filter);
+        $this->home_filter = static function () use ($home) {
+            return $home;
+        };
+        add_filter('home_url', $this->home_filter);
         unset($_SERVER['HTTP_ORIGIN'], $_SERVER['HTTP_REFERER']);
         $_SERVER = array_merge($_SERVER, $headers);
         $this->resetVariableCaches();
@@ -201,6 +206,36 @@ class TestCleantalkExternalFormsBuffer extends TestCase
             'origin with path' => array(array('HTTP_ORIGIN' => 'https://site.example/subdir'), false),
             'referer credentials' => array(array('HTTP_REFERER' => 'https://user@site.example/form'), false),
             'array origin' => array(array('HTTP_ORIGIN' => array('https://site.example')), false),
+            'Unicode home with ASCII origin' => array(
+                array('HTTP_ORIGIN' => 'https://xn--bcher-kva.example'),
+                true,
+                "https://b\xC3\xBCcher.example/subdir"
+            ),
+            'Unicode home with ASCII referer' => array(
+                array('HTTP_REFERER' => 'https://xn--bcher-kva.example/subdir/form'),
+                true,
+                "https://b\xC3\xBCcher.example/subdir"
+            ),
+            'ASCII home with Unicode origin' => array(
+                array('HTTP_ORIGIN' => "https://b\xC3\xBCcher.example"),
+                true,
+                'https://xn--bcher-kva.example/subdir'
+            ),
+            'different IDN host' => array(
+                array('HTTP_ORIGIN' => 'https://xn--bcher-kva.other'),
+                false,
+                "https://b\xC3\xBCcher.example/subdir"
+            ),
+            'invalid IDN label' => array(
+                array('HTTP_ORIGIN' => 'https://xn--bcher-kva.example'),
+                false,
+                'https://' . str_repeat('a', 64) . "\xC3\xBC.example"
+            ),
+            'IPv6 origin' => array(
+                array('HTTP_ORIGIN' => 'https://[::1]:443'),
+                true,
+                'https://[::1]/subdir'
+            ),
         );
     }
 
