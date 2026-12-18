@@ -146,4 +146,47 @@ class TestCDNHeadersChecker extends TestCase
 
         $this->assertCount(CDNHeadersChecker::RECORDS_LIMIT, CDNHeadersChecker::loadStoredCDNHeadersData());
     }
+
+    public function testAutoSourceIgnoresAllIpHeaders()
+    {
+        global $apbct;
+        $apbct->settings['misc__get_ip'] = Helper::IP_SOURCE_AUTO;
+        $this->setRequest('203.0.113.10', array(
+            'Cf-Connecting-Ip'  => '198.51.100.55',
+            'Cf-Ray'            => 'test',
+            'X-Sucuri-Clientip' => '198.51.100.56',
+            'X-Forwarded-For'   => '198.51.100.57',
+            'X-Real-Ip'         => '198.51.100.58',
+        ));
+
+        $this->assertEquals('203.0.113.10', Helper::ipGet('real'));
+        $this->assertEquals('203.0.113.10', Helper::ipGet());
+    }
+
+    public function testAutoSourceIgnoresForwardedForFromLocalProxy()
+    {
+        global $apbct;
+        $apbct->settings['misc__get_ip'] = Helper::IP_SOURCE_AUTO;
+        $this->setRequest('127.0.0.1', array('X-Forwarded-For' => '198.51.100.77, 192.0.2.5'));
+
+        $this->assertEquals('127.0.0.1', Helper::ipGet('real'));
+    }
+
+    public function testMissingIpSourceSettingUsesRemoteAddr()
+    {
+        global $apbct;
+        unset($apbct->settings['misc__get_ip']);
+        $this->setRequest('203.0.113.10', array('X-Sucuri-Clientip' => '198.51.100.56'));
+
+        $this->assertEquals('203.0.113.10', Helper::ipGet('real'));
+    }
+
+    public function testSelectedForwardedForSourceIsNotChanged()
+    {
+        global $apbct;
+        $apbct->settings['misc__get_ip'] = Helper::getIpHeaderIDBySlug('x_forwarded_for');
+        $this->setRequest('203.0.113.10', array('X-Forwarded-For' => '198.51.100.77, 192.0.2.5'));
+
+        $this->assertEquals('198.51.100.77', Helper::ipGet('real'));
+    }
 }
