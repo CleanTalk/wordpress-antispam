@@ -1815,6 +1815,14 @@ function apbct_is_skip_request($ajax = false, $ajax_message_obj = array())
         ) {
             return 'EventPrime - skip actions';
         }
+
+        // KB Advanced Forms - skip advanced form submit action
+        if (
+            apbct_is_plugin_active('kb-advanced-forms/kb-advanced-forms.php') &&
+            Post::equal('action', 'kb_process_advanced_form_submit')
+        ) {
+            return 'kb_process_advanced_form_submit';
+        }
     } else {
         /*****************************************/
         /*  Here is non-ajax requests skipping   */
