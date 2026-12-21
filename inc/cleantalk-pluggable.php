@@ -1006,6 +1006,15 @@ function apbct_is_skip_request($ajax = false, $ajax_message_obj = array())
             return 'elementor_skip';
         }
 
+        // Elementor Pro checks Atomic Forms through its spam_check filter.
+        if (
+            Post::getString('action') === 'elementor_pro_atomic_forms_send_form' &&
+            !empty($apbct->settings['forms__contact_forms_test']) &&
+            apbct_is_plugin_active('elementor-pro/elementor-pro.php')
+        ) {
+            return 'elementor_atomic_forms_direct_integration';
+        }
+
         // Enfold theme saving settings
         if ( apbct_is_theme_active('Enfold') &&
              TT::toString(Post::get('action')) === 'avia_ajax_save_options_page' ) {
