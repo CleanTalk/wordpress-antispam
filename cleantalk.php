@@ -2009,6 +2009,8 @@ function ct_sfw_send_logs($api_key = '')
         time() - $apbct->stats['sfw']['sending_logs__timestamp'] < 180 ||
         empty($api_key) ||
         empty($apbct->data['key_is_ok']) ||
+        // Expired or disabled license: the key is valid, but the cloud rejects logs with "Service disabled"
+        empty($apbct->data['moderate']) ||
         $apbct->settings['sfw__enabled'] != 1 ||
         apbct__is_hosting_license()
     ) {

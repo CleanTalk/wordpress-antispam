@@ -23,6 +23,7 @@ class TestApiCallGuards extends TestCase
     private $previous_http_setting;
     private $previous_sfw_setting;
     private $previous_key_is_ok;
+    private $previous_moderate;
     private $previous_brief_data;
     private $previous_sfw_stats;
 
@@ -33,6 +34,7 @@ class TestApiCallGuards extends TestCase
         $this->previous_http_setting = $apbct->settings['wp__use_builtin_http_api'];
         $this->previous_sfw_setting = $apbct->settings['sfw__enabled'];
         $this->previous_key_is_ok = $apbct->data['key_is_ok'];
+        $this->previous_moderate = $apbct->data['moderate'];
         $this->previous_brief_data = $apbct->data['brief_data'];
         $this->previous_sfw_stats = $apbct->stats['sfw'];
 
@@ -52,6 +54,7 @@ class TestApiCallGuards extends TestCase
         $apbct->settings['wp__use_builtin_http_api'] = $this->previous_http_setting;
         $apbct->settings['sfw__enabled'] = $this->previous_sfw_setting;
         $apbct->data['key_is_ok'] = $this->previous_key_is_ok;
+        $apbct->data['moderate'] = $this->previous_moderate;
         $apbct->data['brief_data'] = $this->previous_brief_data;
         $apbct->saveData();
         $apbct->stats['sfw'] = $this->previous_sfw_stats;
@@ -85,6 +88,20 @@ class TestApiCallGuards extends TestCase
     {
         global $apbct;
         $apbct->data['key_is_ok'] = false;
+        $apbct->settings['sfw__enabled'] = 1;
+        $apbct->stats['sfw']['sending_logs__timestamp'] = 0;
+
+        $this->assertTrue(ct_sfw_send_logs('test-key'));
+        $this->assertSame(0, $apbct->stats['sfw']['sending_logs__timestamp']);
+        $this->assertSame(array(), TestApiCallGuardsTransport::$requests);
+    }
+
+    public function testSfwLogsAreNotSentWithInactiveLicense()
+    {
+        global $apbct;
+        // Expired license: notice_paid_till returns valid=1, so the key is ok, but moderate=0
+        $apbct->data['key_is_ok'] = true;
+        $apbct->data['moderate'] = 0;
         $apbct->settings['sfw__enabled'] = 1;
         $apbct->stats['sfw']['sending_logs__timestamp'] = 0;
 
