@@ -4,7 +4,7 @@ Tags: spam, antispam, anti-spam, captcha, firewall
 Requires at least: 4.7
 Tested up to: 7.2
 Requires PHP: 7.2
-Stable tag: 6.94
+Stable tag: 6.95
 License: GPLv2
 
 Advanced antispam for comments, fake registrations, orders & contact forms spam. No CAPTCHA, FireWall and honeypot. We catch spam others miss!
