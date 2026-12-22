@@ -58,6 +58,8 @@ class Helper extends \Cleantalk\Common\Helper
      * If a concrete IP source is selected, the "real" IP is taken from it only. If the selected
      * header is not provided, REMOTE_ADDR is used: the request did not come through the selected proxy,
      * so any other proxy header in it is untrusted.
+     * "Auto" uses REMOTE_ADDR too: any header can be sent by the visitor, the header to trust is selected
+     * by the CDN headers self check (CDNHeadersChecker).
      *
      * @param string $ip_type_to_get Type of IP you want to receive
      * @param bool $v4_only
@@ -67,13 +69,12 @@ class Helper extends \Cleantalk\Common\Helper
      */
     public static function ipGet($ip_type_to_get = 'real', $v4_only = true, $headers = array())
     {
-        $source_slug = $ip_type_to_get === 'real' ? self::getSelectedIpSourceSlug() : null;
-
-        if ( $source_slug === null ) {
+        if ( $ip_type_to_get !== 'real' ) {
             return parent::ipGet($ip_type_to_get, $v4_only, $headers);
         }
 
-        $ip = parent::ipGet($source_slug, $v4_only, $headers);
+        $source_slug = self::getSelectedIpSourceSlug();
+        $ip          = $source_slug !== null ? parent::ipGet($source_slug, $v4_only, $headers) : null;
 
         return $ip ?: parent::ipGet('remote_addr', $v4_only, $headers);
     }

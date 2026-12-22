@@ -4,7 +4,7 @@
   Plugin Name: Anti-Spam by CleanTalk
   Plugin URI: https://cleantalk.org
   Description: Max power, all-in-one, no Captcha, premium anti-spam plugin. No comment spam, no registration spam, no contact spam, protects any WordPress forms.
-  Version: 6.94
+  Version: 6.95
   Author: CleanTalk - Anti-Spam Protection <welcome@cleantalk.org>
   Author URI: https://cleantalk.org
   Text Domain: cleantalk-spam-protect
@@ -2009,6 +2009,8 @@ function ct_sfw_send_logs($api_key = '')
         time() - $apbct->stats['sfw']['sending_logs__timestamp'] < 180 ||
         empty($api_key) ||
         empty($apbct->data['key_is_ok']) ||
+        // Expired or disabled license: the key is valid, but the cloud rejects logs with "Service disabled"
+        empty($apbct->data['moderate']) ||
         $apbct->settings['sfw__enabled'] != 1 ||
         apbct__is_hosting_license()
     ) {

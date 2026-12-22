@@ -4,7 +4,7 @@ Tags: spam, antispam, anti-spam, captcha, firewall
 Requires at least: 4.7
 Tested up to: 7.2
 Requires PHP: 7.2
-Stable tag: 6.94
+Stable tag: 6.95
 License: GPLv2
 
 Advanced antispam for comments, fake registrations, orders & contact forms spam. No CAPTCHA, FireWall and honeypot. We catch spam others miss!
@@ -440,6 +440,18 @@ CleanTalk stops up to 99.998% of spam bots, so you can disable other anti-spam p
 12. SpamFireWall in action. It blocks the most active and well-known spam bots before they reach your website’s content.
 
 == Changelog ==
+
+= 6.95 21.12.2026 =
+* Fix. Integration. Add dedicated Elementor Pro Atomic Forms check. (#943)
+* Fix. Pluggable. Fix for integrations
+* Fix. SFW. Getting IPs for FW modules fixed. (#946)
+* Fix. SFW. Random get parameter fixed. (#945)
+* Fix. External forms. Normalize IDN domains.
+* Fix. Code. Checking the 'moderate' parameter when sending send_logs
+* Fix. WPMS. Default to the mutual access key mode. (#941)
+* Upd. External Forms. Added source/origin check before handle.
+* Upd. External Forms. HMAC sign added for buffer mode.
+* Upd. External Forms. Flows split to buffer, js-custom forms and direct integration via force-ajax.
 
 = 6.94 08.12.2026 =
 * Fix. CI. Pass static checks with WordPress 7.2.

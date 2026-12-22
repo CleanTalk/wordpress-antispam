@@ -1,5 +1,17 @@
 == Changelog ==
 
+= 6.95 21.12.2026 =
+* Fix. Integration. Add dedicated Elementor Pro Atomic Forms check. (#943)
+* Fix. Pluggable. Fix for integrations
+* Fix. SFW. Getting IPs for FW modules fixed. (#946)
+* Fix. SFW. Random get parameter fixed. (#945)
+* Fix. External forms. Normalize IDN domains.
+* Fix. Code. Checking the 'moderate' parameter when sending send_logs
+* Fix. WPMS. Default to the mutual access key mode. (#941)
+* Upd. External Forms. Added source/origin check before handle.
+* Upd. External Forms. HMAC sign added for buffer mode.
+* Upd. External Forms. Flows split to buffer, js-custom forms and direct integration via force-ajax.
+
 = 6.94 08.12.2026 =
 * Fix. CI. Pass static checks with WordPress 7.2.
 * Fix. External forms. Protect forms decoded by Force Protection.
