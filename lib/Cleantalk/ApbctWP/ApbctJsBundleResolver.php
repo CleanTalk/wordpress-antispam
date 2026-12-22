@@ -19,17 +19,6 @@ class ApbctJsBundleResolver
     }
 
     /**
-     * Return full URI for JS script
-     * @param array|\ArrayObject|null $_settings Not used, left for the backward compatibility
-     *
-     * @return string
-     */
-    public static function getFullScriptURI($_settings = null)
-    {
-        return APBCT_URL_PATH . '/js/' . self::PUBLIC_BUNDLE . '?' . APBCT_VERSION;
-    }
-
-    /**
      * Return full URI for the script of the firewall die pages (SFW, AntiFlood, AntiCrawler)
      *
      * @return string
