@@ -36,6 +36,14 @@ CleanTalk analyzes submissions automatically in the background. Visitors don't n
 
 Install the plugin, connect it to the CleanTalk Anti-Spam service, and your WordPress site is protected.
 
+= 🖥️ WP-CLI Support for Developers and AI Agents =
+
+CleanTalk Anti-Spam supports WP-CLI, allowing developers, AI agents, and automation tools to install, connect, and configure spam protection directly from the command line without accessing the WordPress dashboard.
+
+Ideal for automated WordPress deployments, AI-powered website management, hosting providers, and agencies managing multiple websites.
+
+[WP-CLI commands and documentation](https://cleantalk.org/help/wp-cli).
+
 = ⭐ Public reviews =
 
 > [Anti-Spam, and the Catch](https://wpneon.com/cleantalk-review/)
@@ -229,6 +237,16 @@ The option helps to block bots. The honeypot field option adds a hidden field to
 
 **Important!** To test spam protection you must post a dummy submissions as website visitor (use must logged out from WordPress console), because the plugin doesn't filter submissions from WordPress administrators.
 
+= Installation via WP-CLI =
+
+Install and activate Anti-Spam by CleanTalk directly from the command line:
+
+`wp plugin install cleantalk-spam-protect --activate`
+
+CleanTalk supports WP-CLI commands for cloud service setup, plugin configuration, and settings templates. Ideal for developers, AI agents, hosting providers, and automated WordPress deployments.
+
+[WP-CLI commands and documentation](https://cleantalk.org/help/wp-cli).
+
 = How can setup plugin in WPMU version? =
 In WordPress multisite version you can switch the plugin to use Global Access key. In this way the plugin doesn't show any options to enter Access key in plugin settings and doesn't show Trial banner in WordPress backend. To setup global CleanTalk access key for all websites in WPMS, define constant in your wp-config.php file before defining database constants:
 
@@ -236,7 +254,6 @@ In WordPress multisite version you can switch the plugin to use Global Access ke
 
 **Make it before you activated the plugin. If the plugin already activated, deactivate it and add the code and active it again.**
 Now, all subsites will have this access key.
-
 
 == Frequently Asked Questions ==
 
