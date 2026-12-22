@@ -1,6 +1,7 @@
 import {apbctLocalStorage} from '../utils/apbctLocalStorage';
 import {getNoCookieData, apbctGetBrowserStatePair} from '../functions/requestData';
 import {ApbctFetchProxyProtection} from '../functions/fetchProxy/ApbctFetchProxyProtection';
+import {attachElementorAtomicVisibleFields} from '../functions/elementorAtomicVisibleFields';
 
 /**
  * Catch fetch request
@@ -301,6 +302,31 @@ export function catchFetchRequest() {
                 }
             }
 
+            // === Elementor Pro Atomic Forms (Elementor v4 e-form widget) ===
+            if (
+                args[1].body instanceof FormData &&
+                args[1].body.get('action') === 'elementor_pro_atomic_forms_send_form'
+            ) {
+                try {
+                    const atomicFormBody = args[1].body;
+                    const fieldPairs = [
+                        selectFieldsData(false),
+                        apbctGetBrowserStatePair(),
+                    ];
+                    if (+ctPublic.bot_detector_enabled) {
+                        fieldPairs.push(selectFieldsData(true));
+                    }
+                    for (const pair of fieldPairs) {
+                        if (pair && !atomicFormBody.has(pair.key)) {
+                            atomicFormBody.append(pair.key, pair.value);
+                        }
+                    }
+                    attachElementorAtomicVisibleFields(atomicFormBody);
+                } catch (e) {
+                    // Continue even if error
+                }
+            }
+
             // === WP Recipe Maker ===
             if (
                 document.querySelectorAll('form.wprm-user-ratings-modal-stars-container').length > 0 &&
@@ -322,6 +348,25 @@ export function catchFetchRequest() {
                 document.querySelectorAll('form.bn-auth-form').length > 0 &&
                 typeof args[0].includes === 'function' &&
                 args[0].includes('/wp-json/buddynext/v1/auth/register')
+            ) {
+                try {
+                    args[1].body = attachFieldsToBody(
+                        args[1].body,
+                        selectFieldsData(+ctPublic.bot_detector_enabled),
+                    );
+                } catch (e) {
+                    // Continue even if error
+                }
+            }
+
+            // === LeakyPaywall register===
+            if (
+                (
+                    document.querySelectorAll('form.lp-list-builder__form').length > 0 ||
+                    document.querySelectorAll('form.lp-list-builder-auth__form').length > 0
+                ) &&
+                typeof args[0].includes === 'function' &&
+                args[0].includes('/wp-json/lp-list-builder/v1')
             ) {
                 try {
                     args[1].body = attachFieldsToBody(

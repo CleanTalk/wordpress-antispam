@@ -4,7 +4,7 @@ import {apbctLocalStorage} from '../utils/apbctLocalStorage';
 export const PARAM_NAME = 'ct_bot_detector_event_token';
 
 /**
- * The Bot-Detector generates the event token asynchronously, so the param is stored on the first update event.
+ * The Bot-Detector generates the event token asynchronously and may refresh it, so every new token is stored.
  */
 export function initBotDetectorEventToken() {
     if (!+ctPublic.bot_detector_enabled) {
@@ -13,20 +13,24 @@ export function initBotDetectorEventToken() {
 
     setTimeout(attachEventTokenToWoocommerceAddToCart, 1000);
 
-    const onTokenUpdated = (event) => {
+    let lastStoredEventToken = null;
+    window.addEventListener('botDetectorEventTokenUpdated', (event) => {
         const eventToken = event.detail?.eventToken;
-        if (!eventToken) {
+        if (!eventToken || eventToken === lastStoredEventToken) {
             return;
         }
-        window.removeEventListener('botDetectorEventTokenUpdated', onTokenUpdated);
+        lastStoredEventToken = eventToken;
         storeParams([[PARAM_NAME, eventToken]]);
 
+        // In the alternative mode storeParams sends the force flag itself
         // @ToDo remove this block after force_alt_cookies removed
-        if (typeof ctPublic.force_alt_cookies !== 'undefined' && ctPublic.force_alt_cookies) {
+        if (
+            ctPublicFunctions.data__cookies_type !== 'alternative' &&
+            typeof ctPublic.force_alt_cookies !== 'undefined' && ctPublic.force_alt_cookies
+        ) {
             ctSetAltCookies({[PARAM_NAME]: eventToken}, {forceAltCookies: true});
         }
-    };
-    window.addEventListener('botDetectorEventTokenUpdated', onTokenUpdated);
+    });
 }
 
 /**

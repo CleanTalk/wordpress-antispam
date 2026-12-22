@@ -21,7 +21,7 @@ const PARAMS_SKIP_ALT = [
  */
 export function storeParams(params) {
     if (ctPublicFunctions.data__cookies_type === 'alternative') {
-        return ctSetAltCookies(params);
+        return ctSetAltCookies(params, {forceAltCookies: !!ctPublic.force_alt_cookies});
     }
     params.forEach( function(param) {
         const paramName = param[0];

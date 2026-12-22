@@ -152,9 +152,6 @@ function ct_dashboard_statistics_widget_output($_post, $_callback_args)
             "</a>"
         ); ?>
     </div>
-    <form id='ct_refresh_form' method='POST' action='#ct_widget'>
-        <input type='hidden' name='ct_brief_refresh' value='1'>
-    </form>
     <h4 class='ct_widget_block_header' style='margin-left: 12px;'><?php
         _e('7 days Anti-Spam and SpamFireWall stats', 'cleantalk-spam-protect'); ?></h4>
     <div class='ct_widget_block ct_widget_chart_wrapper'>
@@ -364,10 +361,11 @@ function apbct_admin__init()
         }
     }
 
-    // Getting dashboard widget statistics
-    if ( Post::getInt('ct_brief_refresh') === 1 ) {
-        cleantalk_get_brief_data($apbct->api_key);
-    }
+    // Dashboard widget statistics refresh (authenticated AJAX only)
+    add_action('wp_ajax_apbct_brief_refresh', 'apbct_brief_refresh');
+
+    // Background whitelisting of the admin IP in SpamFireWall
+    add_action('wp_ajax_apbct_admin_ip_whitelist', 'apbct_admin_ip_whitelist__ajax');
 
     // Getting Access key like a hoster. Only once!
     if (
@@ -376,12 +374,19 @@ function apbct_admin__init()
             (empty($apbct->api_key) || $apbct->settings['apikey'] == $apbct->network_settings['apikey'])
     ) {
         $res = apbct_settings__get_key_auto(true);
-        if ( isset($res['auth_key'], $res['user_token']) ) {
+        // The API does not return user_token anymore, the key alone is enough to validate it
+        if ( ! empty($res['auth_key']) ) {
+            // The validator checks the key format against $apbct->api_key, so it must be set beforehand
+            $apbct->api_key = trim($res['auth_key'], " \n\r\t\v\x00");
             $settings       = apbct_settings__validate(array(
                 'apikey' => $res['auth_key'],
             ));
             $apbct->api_key = isset($settings['apikey']) ? $settings['apikey'] : null;
             $apbct->save('settings');
+            if ( $apbct->api_key ) {
+                ct_account_status_check($apbct->api_key, false);
+                $apbct->key_is_ok = $apbct->data['key_is_ok'];
+            }
         }
     }
 
@@ -553,6 +558,7 @@ function apbct_admin__enqueue_scripts($hook)
         'logo_small_colored' => '<img src="' . Escape::escUrl($apbct->logo__small__colored) . '" alt=""  height="" style="width: 17px; vertical-align: text-bottom;" />',
         'new_window_gif'     => APBCT_URL_PATH . "/inc/images/new_window.gif",
         'notice_when_deleting_user_text' => esc_html__('Warning! Users are deleted without the possibility of restoring them, you can only restore them from a site backup.', 'cleantalk-spam-protect'),
+        'needToWhitelistAdminIp' => apbct_admin_ip_whitelist__is_needed() ? 1 : 0,
         'apbctNoticeForceProtectionOn'       => esc_html__('This option affects the reflection of the page by checking the user and adds a cookie "apbct_force_protection_check", which serves as an indicator of successful or unsuccessful verification. If the check is successful, it will no longer run.', 'cleantalk-spam-protect'),
         'links' => array(
             'users_editscreen'    => LinkConstructor::buildCleanTalkLink('admin_blacklists_avatar_link', 'blacklists/{TARGET}'),
@@ -605,6 +611,8 @@ function apbct_admin__enqueue_scripts($hook)
         $widget_handler = ApbctEnqueue::getInstance()->js('cleantalk-dashboard-widget.js', array($widget_chart_handler));
         wp_localize_script($widget_handler, 'apbctDashboardWidget', array(
             'data' => $to_chart,
+            'ajax_url' => admin_url('admin-ajax.php'),
+            'nonce' => wp_create_nonce(AJAXService::$admin_nonce_id),
         ));
     }
 
@@ -1417,7 +1425,10 @@ function apbct_comment__send_feedback(
  */
 function apbct_comment__remove_meta_approved($comment)
 {
-    delete_comment_meta((int)$comment->comment_ID, 'ct_marked_as_approved');
+    $comment_id = (int)$comment->comment_ID;
+    if ( $comment_id > 0 ) {
+        delete_comment_meta($comment_id, 'ct_marked_as_approved');
+    }
 }
 
 
@@ -1531,6 +1542,17 @@ function apbct__manage_sites_custom_column_action($column_name, $site_id)
 }
 
 add_action('manage_sites_custom_column', 'apbct__manage_sites_custom_column_action', 10, 2);
+
+function apbct_brief_refresh()
+{
+    global $apbct;
+
+    AJAXService::checkNonceRestrictingNonAdmins('security');
+
+    cleantalk_get_brief_data($apbct->api_key);
+
+    wp_send_json_success();
+}
 
 add_action('wp_ajax_apbct_action_adjust_change', 'apbct_action_adjust_change');
 function apbct_action_adjust_change()

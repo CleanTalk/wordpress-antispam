@@ -36,6 +36,8 @@ function ctCheckInternal(currForm) {
     );
 }
 
+const ctProtectedInternalForms = new WeakSet();
+
 /**
  * Protect internal forms
  * @return {void}
@@ -47,6 +49,10 @@ export function ctProtectInternalForms() {
     for ( let i = 0; i < document.forms.length; i++ ) {
         if ( typeof(document.forms[i].action) == 'string' ) {
             ctCurrForm = document.forms[i];
+            // The timer and the restored-form event may visit the same form.
+            if (ctProtectedInternalForms.has(ctCurrForm)) {
+                continue;
+            }
             ctCurrAction = ctCurrForm.action;
             if (
                 ctCurrAction.indexOf('https?://') !== null && // The protocol is obligatory
@@ -66,6 +72,7 @@ export function ctProtectInternalForms() {
                     ctCheckInternal(event.target);
                     return false;
                 });
+                ctProtectedInternalForms.add(formClone);
             }
         }
     }

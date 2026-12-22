@@ -481,6 +481,8 @@ class RemoteCalls
             $out = [$show_only => $out[$show_only]];
         }
 
+        $out = static::hideSensitiveData($out);
+
         if ( Request::equal('out', 'json') ) {
             die(json_encode($out));
         }
@@ -493,8 +495,6 @@ class RemoteCalls
                 $val = date('Y-m-d H:i:s', $val);
             }
         });
-
-        $out = static::hideSensitiveData($out);
 
         $out = print_r($out, true);
         $out = str_replace("\n", "<br>", $out);
@@ -743,6 +743,23 @@ class RemoteCalls
         die('OK');
     }
 
+    /**
+     * Remote call: the site requests itself to detect which IP headers come through its CDN/proxy.
+     *
+     * @return void Dies with 'OK {...}' or with 'FAIL "..."'.
+     * @psalm-suppress PossiblyUnusedMethod
+     */
+    public static function action__cdn_check() // phpcs:ignore PSR1.Methods.CamelCapsMethodName.NotCamelCaps
+    {
+        $result_cdn_check = apbct_cdn_checker__parse_request();
+
+        die(
+            empty($result_cdn_check['error'])
+            ? 'OK ' . json_encode($result_cdn_check)
+            : 'FAIL ' . json_encode($result_cdn_check['error'])
+        );
+    }
+
     private static function isRcAllowed()
     {
         global $apbct;
@@ -769,11 +786,21 @@ class RemoteCalls
 
     private static function hideSensitiveData($data)
     {
+        // State options ($apbct->data, stats, etc.) are ArrayObject instances
+        if ( $data instanceof \ArrayObject ) {
+            $data = $data->getArrayCopy();
+        }
+
         if ( ! is_array($data) ) {
             return $data;
         }
 
         foreach ( $data as $key => $value ) {
+            if ( $value instanceof \ArrayObject ) {
+                $value = $value->getArrayCopy();
+                $data[$key] = $value;
+            }
+
             if ( is_array($value) ) {
                 $data[$key] = self::hideSensitiveData($value);
             }

@@ -4,7 +4,7 @@
   Plugin Name: Anti-Spam by CleanTalk
   Plugin URI: https://cleantalk.org
   Description: Max power, all-in-one, no Captcha, premium anti-spam plugin. No comment spam, no registration spam, no contact spam, protects any WordPress forms.
-  Version: 6.90.99-dev
+  Version: 6.95.99-dev
   Author: CleanTalk - Anti-Spam Protection <welcome@cleantalk.org>
   Author URI: https://cleantalk.org
   Text Domain: cleantalk-spam-protect
@@ -33,6 +33,7 @@ use Cleantalk\ApbctWP\Firewall\FirewallBypass;
 use Cleantalk\ApbctWP\Firewall\SFW;
 use Cleantalk\ApbctWP\Firewall\SFWUpdateHelper;
 use Cleantalk\ApbctWP\Helper;
+use Cleantalk\ApbctWP\HTTP\CDNHeadersChecker;
 use Cleantalk\ApbctWP\RemoteCalls;
 use Cleantalk\ApbctWP\RequestParameters\RequestParameters;
 use Cleantalk\ApbctWP\RequestParameters\SubmitTimeHandler;
@@ -58,6 +59,9 @@ use Cleantalk\Common\TT;
 if ( ! defined('ABSPATH') ) {
     die('Not allowed!');
 }
+
+// Define plugin start time for performance metrics
+define('APBCT_PERF_PLUGIN_START', microtime(true));
 
 /**
  * @var State $apbct
@@ -153,10 +157,6 @@ if ( defined('CLEANTALK_SERVER') ) {
     define('APBCT_MODERATE_URL', 'https://moderate.cleantalk.org'); // Api URL
 }
 
-if ( ! defined('APBCT_BOT_DETECTOR_SCRIPT_URL') ) {
-    define('APBCT_BOT_DETECTOR_SCRIPT_URL', BotDetectorService::getWrapperUrl());
-}
-
 /**
  * Require base classes.
  */
@@ -185,6 +185,11 @@ $apbct->plugin_name      = $apbct->network_settings['multisite__white_label__plu
 $apbct->api_key          = ! APBCT_WPMS || $apbct->allow_custom_key || $apbct->white_label ? $apbct->settings['apikey'] : $apbct->network_settings['apikey'];
 $apbct->key_is_ok        = ! APBCT_WPMS || $apbct->allow_custom_key || $apbct->white_label ? $apbct->data['key_is_ok'] : $apbct->network_data['key_is_ok'];
 $apbct->moderate         = ! APBCT_WPMS || $apbct->allow_custom_key || $apbct->white_label ? $apbct->data['moderate'] : $apbct->network_data['moderate'];
+
+if ( ! defined('APBCT_BOT_DETECTOR_SCRIPT_URL') ) {
+    define('APBCT_BOT_DETECTOR_SCRIPT_URL', BotDetectorService::getWrapperUrl());
+}
+
 // Init counter
 $apbct->data['user_counter']['since'] = isset($apbct->data['user_counter']['since'])
     ? $apbct->data['user_counter']['since']
@@ -218,7 +223,7 @@ function apbct_wp_login_actions($_user_login, $wp_user)
 {
     global $apbct;
     $apbct->login_ip_keeper->addUserIP($wp_user);
-    apbct_add_admin_ip_to_swf_whitelist($wp_user);
+    // Admin IP is whitelisted in the background from admin pages: see apbct_admin_ip_whitelist__ajax().
 }
 
 // Disabling comments
@@ -624,6 +629,11 @@ add_action('mec_booking_end_form_step_2', function () {
     );
 });
 
+// Emergency firewall bypass: the control panel posts a signed token to admin-post.php.
+// SpamFireWall checks only GET requests on the public side, so this POST is never blocked by it.
+add_action('admin_post_nopriv_' . FirewallBypass::JWT_ACTION, array(FirewallBypass::class, 'handleJwtRequest'));
+add_action('admin_post_' . FirewallBypass::JWT_ACTION, array(FirewallBypass::class, 'handleJwtRequest'));
+
 // Public actions
 if ( ! is_admin() && ! apbct_is_ajax() && ! apbct_is_customize_preview() ) {
     $sci = new CleantalkScriptsIntegrator();
@@ -704,6 +714,9 @@ if ( ! defined('WP_ALLOW_MULTISITE') || (defined('WP_ALLOW_MULTISITE') && WP_ALL
 // After plugin loaded - to load locale as described in manual
 add_action('init', 'apbct_plugin_loaded');
 
+// Extract and clear browser state data from POST
+add_action('plugins_loaded', array(BotDetectorService::class, 'extractBrowserStateFromPOST'), 0);
+
 // SiteGround Speed Optimizer: skip cache for URLs with apbct_no_cache.
 add_action('plugins_loaded', 'apbct_sgo_optimizer__register_bypass_query_params', 1);
 
@@ -777,14 +790,17 @@ if ( is_admin() || is_network_admin() ) {
         // if User is not logged in
         // if Unknown action or Known action with mandatory check
         if (
-            ( ! apbct_is_user_logged_in() || $apbct->settings['data__protect_logged_in'] == 1) &&
             Post::get('action') !== '' &&
             (
                 ! in_array(Post::get('action'), $_cleantalk_hooked_actions) ||
                 in_array(Post::get('action'), $_cleantalk_ajax_actions_to_check)
             )
         ) {
-            add_action('plugins_loaded', 'ct_ajax_hook');
+            add_action('plugins_loaded', function () use ($apbct) {
+                if ( ! apbct_is_user_logged_in() || $apbct->settings['data__protect_logged_in'] == 1 ) {
+                    ct_ajax_hook();
+                }
+            });
         }
 
         //QAEngine Theme answers
@@ -913,7 +929,12 @@ function apbct_sfw__check()
             );
             Cookie::set(
                 'ct_sfw_pass_key',
-                md5(Server::get('REMOTE_ADDR') . $apbct->api_key . $apbct->data['salt']),
+                SFW::makePassKey(
+                    TT::toString(Server::get('REMOTE_ADDR')),
+                    TT::toString($apbct->api_key),
+                    TT::toString($apbct->data['salt']),
+                    '0'
+                ),
                 time() + 1200,
                 '/',
                 ''
@@ -1107,6 +1128,38 @@ function ct_get_cookie()
 // This action triggered by  wp_schedule_single_event( time() + 720, 'apbct_sfw_update__init' );
 add_action('apbct_sfw_update__init', 'apbct_sfw_update__init');
 
+
+/**
+ * Parse CDN checker self request to find CDN headers. Called by the cdn_check remote call.
+ *
+ * @return array
+ */
+function apbct_cdn_checker__parse_request()
+{
+    global $apbct;
+
+    if ( ! empty($apbct->settings['misc__get_ip__cdn_auto_self_check']) ) {
+        return CDNHeadersChecker::check();
+    }
+
+    return array('error' => 'CDN checker disabled');
+}
+
+/**
+ * Send the self request to find CDN headers. Cron task handler.
+ *
+ * @return array|bool|string
+ */
+function apbct_cdn_checker__send_request()
+{
+    global $apbct;
+
+    if ( ! empty($apbct->settings['misc__get_ip__cdn_auto_self_check']) ) {
+        return CDNHeadersChecker::sendCDNCheckerRequest();
+    }
+
+    return true;
+}
 
 /**
  * * * * * * SFW UPDATE ACTIONS * * * * * *
@@ -1403,14 +1456,8 @@ function apbct_sfw_update__worker($checker_work = false)
         $queue->queue['finished'] = time();
         $queue->saveQueue($queue->queue);
         foreach ( $queue->queue['stages'] as $stage ) {
-            if ( isset($stage['error'], $stage['status']) && $stage['status'] !== 'FINISHED' ) {
-                //there could be an array of errors of files processed
-                if ( is_array($stage['error']) ) {
-                    $error = implode(" ", array_values($stage['error']));
-                } else {
-                    $error = $result['error'];
-                }
-                $apbct->errorAdd('sfw_update', $error);
+            if ( isset($stage['error']) ) {
+                $apbct->errorAdd('sfw_update', SFWUpdateHelper::stageErrorsToString($stage['error']));
             }
         }
 
@@ -1693,6 +1740,7 @@ function apbct_sfw_update__process_files()
         $apbct->save('fw_stats');
 
         return array(
+            'result' => [$concrete_file => isset($result) ? $result : null],
             'next_stage' => array(
                 'name' => 'apbct_sfw_update__process_files',
             )
@@ -1960,6 +2008,9 @@ function ct_sfw_send_logs($api_key = '')
     if (
         time() - $apbct->stats['sfw']['sending_logs__timestamp'] < 180 ||
         empty($api_key) ||
+        empty($apbct->data['key_is_ok']) ||
+        // Expired or disabled license: the key is valid, but the cloud rejects logs with "Service disabled"
+        empty($apbct->data['moderate']) ||
         $apbct->settings['sfw__enabled'] != 1 ||
         apbct__is_hosting_license()
     ) {
@@ -2490,6 +2541,20 @@ function cleantalk_get_brief_data($api_key = null)
     global $apbct;
 
     $api_key = is_null($api_key) ? $apbct->api_key : $api_key;
+
+    // Do not call API with the key rejected by the cloud. Keep the widget "invalid key" state as API returns it.
+    if ( empty($apbct->data['key_is_ok']) ) {
+        $invalid_key_brief_data = array_merge(
+            $apbct->default_data['brief_data'],
+            array('error' => 'KEY_IS_NOT_VALID', 'error_no' => 6)
+        );
+        // Save only on the state change to avoid rewriting the whole data option on every call
+        if ( $apbct->data['brief_data'] != $invalid_key_brief_data ) {
+            $apbct->data['brief_data'] = $invalid_key_brief_data;
+            $apbct->saveData();
+        }
+        return;
+    }
 
     $apbct->data['brief_data'] = API::methodGetAntispamReportBreif($api_key);
 
@@ -3098,6 +3163,8 @@ function apbct_update_actions()
         if ( ! Transaction::get('updater')->perform() ) {
             return;
         }
+
+        BotDetectorService::scheduleWrapperUrlUpdate();
 
         // Main blog
         if ( is_main_site() ) {

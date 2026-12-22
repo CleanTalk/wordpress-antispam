@@ -1,5 +1,6 @@
 <?php
 
+use Cleantalk\ApbctWP\BotDetectorService;
 use Cleantalk\ApbctWP\Escape;
 use Cleantalk\ApbctWP\Helper;
 use Cleantalk\ApbctWP\Honeypot;
@@ -37,14 +38,14 @@ function apbct_print_public_scripts()
     global $apbct;
 
     $bundle_name = ApbctJsBundleResolver::getBundleName($apbct->settings) ?: 'apbct-public-bundle.min.js';
-    $js_url_wrapper = APBCT_BOT_DETECTOR_SCRIPT_URL;
+    $js_url_wrapper = BotDetectorService::getWrapperUrl();
     $js_url = APBCT_URL_PATH . '/js/' . $bundle_name . '?' . APBCT_VERSION;
 
     echo CtPublicFunctionsLocalize::getCode();
     echo CtPublicLocalize::getCode();
 
     echo '<script src="' . $js_url . '" type="application/javascript"></script>';
-    echo '<script src="' . $js_url_wrapper . '" async data-wp-strategy="async" type="application/javascript"></script>';
+    echo '<script src="' . esc_url($js_url_wrapper) . '" async data-wp-strategy="async" type="application/javascript"></script>';
 }
 
 /**
@@ -884,6 +885,11 @@ function ct_registration_errors($errors, $sanitized_user_login = null, $user_ema
     global $ct_checkjs_register_form, $apbct_cookie_request_id_label, $apbct_cookie_register_ok_label, $apbct_cookie_request_id, $bp, $ct_signup_done, $ct_negative_comment, $apbct, $ct_registration_error_comment, $cleantalk_executed;
     $reg_flag = true;
 
+    if ( \Cleantalk\Antispam\IntegrationsByClass\ArmMember::isRegistrationInProgress() ) {
+        do_action('apbct_skipped_request', __FUNCTION__, array('ARMember has a dedicated registration check.'));
+        return $errors;
+    }
+
     // Go out if a registered user action
     if ( apbct_is_user_enable() === false ) {
         do_action('apbct_skipped_request', __FILE__ . ' -> ' . __FUNCTION__ . '():' . __LINE__, $_POST);
@@ -1543,7 +1549,7 @@ function apbct_form__contactForm7__testSpam($spam, $_submission = null)
         ) {
             $apbct->sender_email = $sender_email;
             $apbct->sender_ip    = Helper::ipGet();
-            add_filter('wpcf7_mail_components', 'apbct_form__contactForm7__changeMailNotification');
+            add_filter('wpcf7_mail_components', 'apbct_form__contactForm7__changeMailNotification', 10, 3);
         }
 
         if ( $ct_result->allow == 0 ) {
@@ -1604,12 +1610,26 @@ function apbct_form__contactForm7__showResponse($message, $status = 'spam')
  * Changes email notification for success subscription for Contact Form 7
  *
  * @param array $component Arguments for email notification
+ * @param object|null $_contact_form WPCF7_ContactForm
+ * @param object|null $mail WPCF7_Mail
  *
  * @return array Arguments for email notification
+ * @psalm-suppress PossiblyUnusedParam
  */
-function apbct_form__contactForm7__changeMailNotification($component)
+function apbct_form__contactForm7__changeMailNotification($component, $_contact_form = null, $mail = null)
 {
     global $apbct;
+
+    // Only the main mail goes to the site owner, Mail (2) is an autoresponder to the visitor
+    if ( is_object($mail) && method_exists($mail, 'name') && $mail->name() !== 'mail' ) {
+        return $component;
+    }
+    if (
+        isset($component['recipient']) &&
+        \Cleantalk\ApbctWP\Validate::isEmailInRecipients($component['recipient'], (string)$apbct->sender_email)
+    ) {
+        return $component;
+    }
 
     $original_body = isset($component['body']) ? $component['body'] : '';
 
@@ -1621,7 +1641,7 @@ function apbct_form__contactForm7__changeMailNotification($component)
         . PHP_EOL . sprintf(
             //HANDLE LINK
             __('If you want to be sure activate protection in your Anti-Spam Dashboard: %s.', 'clentalk'),
-            'https://cleantalk.org/my/?cp_mode=antispam&utm_source=newsletter&utm_medium=email&utm_campaign=cf7_activate_antispam&user_token=' . $apbct->user_token
+            'https://cleantalk.org/my/?cp_mode=antispam&utm_source=newsletter&utm_medium=email&utm_campaign=cf7_activate_antispam'
         )
         . PHP_EOL . '---' . PHP_EOL . PHP_EOL
         . $original_body;
@@ -2140,7 +2160,9 @@ function apbct_form__gravityForms__addField($form_string, $form)
     // Adding JS code
     $js_code  = ct_add_hidden_fields($ct_hidden_field, true, false);
     $honeypot = Honeypot::generateHoneypotField('gravity_form');
-    $form_string = str_replace($search, TT::toString($js_code) . $honeypot . $search, $form_string);
+    $token = isset($form['id']) ? apbct_gravity_forms_route_token((int) $form['id']) : '';
+    $route_field = $token === '' ? '' : '<input type="hidden" name="apbct_gform_route" value="' . esc_attr($token) . '">';
+    $form_string = str_replace($search, TT::toString($js_code) . $honeypot . $route_field . $search, $form_string);
 
     // Adding field for multipage form. Look for cleantalk.php -> apbct_cookie();
     $append_string = isset($form['lastPageButton']) ? "<input type='hidden' name='ct_multipage_form' value='yes'>" : '';

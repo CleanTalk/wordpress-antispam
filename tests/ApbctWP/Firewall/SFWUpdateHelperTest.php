@@ -85,6 +85,21 @@ class SFWUpdateHelperTest extends TestCase
         $this->assertEquals(3, $batchSize);
     }
 
+    public function testStageErrorsToStringFlattensNestedErrors()
+    {
+        $errors = array(
+            array('CONNECTION_ERROR : "cURL error 28"'),
+            array('CONNECTION_ERROR : "cURL error 28"'),
+            array('DIRECTION_FILE_URL_IS_EMPTY', array('file.csv.gz' => 'FILE_NOT_FOUND')),
+        );
+
+        $this->assertSame(
+            'CONNECTION_ERROR : "cURL error 28"; DIRECTION_FILE_URL_IS_EMPTY; FILE_NOT_FOUND',
+            SFWUpdateHelper::stageErrorsToString($errors)
+        );
+        $this->assertSame('SINGLE_ERROR', SFWUpdateHelper::stageErrorsToString('SINGLE_ERROR'));
+    }
+
     public function testSFWDataOutdated()
     {
         $apbct = new StdClass();

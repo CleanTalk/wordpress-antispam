@@ -4,6 +4,8 @@ use Cleantalk\ApbctWP\AJAXService;
 use Cleantalk\ApbctWP\Constant;
 use Cleantalk\ApbctWP\Helper;
 use Cleantalk\ApbctWP\RemoteCalls;
+use Cleantalk\ApbctWP\Variables\AltSessions;
+use Cleantalk\ApbctWP\Variables\Cookie;
 use Cleantalk\ApbctWP\Variables\Get;
 use Cleantalk\ApbctWP\Variables\Post;
 use Cleantalk\ApbctWP\Variables\Request;
@@ -82,6 +84,10 @@ function apbct_wp_set_current_user($user = null)
  */
 function apbct_wp_validate_auth_cookie($cookie = '', $scheme = '')
 {
+    if ( function_exists('wp_validate_auth_cookie') ) {
+        return wp_validate_auth_cookie($cookie, $scheme);
+    }
+
     $cookie_elements = apbct_wp_parse_auth_cookie($cookie, $scheme);
 
     if (!is_array($cookie_elements) || empty($cookie_elements)) {
@@ -109,17 +115,8 @@ function apbct_wp_validate_auth_cookie($cookie = '', $scheme = '')
             $algo = function_exists('hash') ? 'sha256' : 'sha1';
             $hash = hash_hmac($algo, $username . '|' . $expiration . '|' . $token, $key);
             if ( hash_equals($hash, $hmac) && is_object($user) ) {
-                $sessions = get_user_meta($user->ID, 'session_tokens', true);
-                $sessions = is_array($sessions) ? current($sessions) : $sessions;
-                if ( is_array($sessions) ) {
-                    if ( isset($sessions['expiration']) && is_int($sessions['expiration']) && $sessions['expiration'] > time() ) {
-                        return $user->ID;
-                    } else {
-                        return false;
-                    }
-                } else {
-                    return false;
-                }
+                // The session of this very token must be active, not just any session of the user.
+                return WP_Session_Tokens::get_instance($user->ID)->verify($token) ? $user->ID : false;
             } else {
                 return false;
             }
@@ -412,16 +409,18 @@ function apbct_is_cli()
 }
 
 /**
- * Checks if the user is logged in
+ * Checks WordPress authentication. Before pluggable functions load, no user is trusted.
  *
  * @return bool
  */
 function apbct_is_user_logged_in()
 {
-    $siteurl    = get_site_option('siteurl');
-    $cookiehash = $siteurl ? md5($siteurl) : '';
+    if ( did_action('set_current_user') && function_exists('is_user_logged_in') ) {
+        return is_user_logged_in();
+    }
 
-    return count($_COOKIE) && isset($_COOKIE['wordpress_logged_in_' . $cookiehash]);
+    // Resolving the current user here would freeze it before themes/plugins add determine_current_user filters.
+    return function_exists('wp_validate_auth_cookie') && (bool)wp_validate_auth_cookie('', 'logged_in');
 }
 
 function apbct_is_post()
@@ -797,6 +796,26 @@ function apbct_is_skip_request($ajax = false, $ajax_message_obj = array())
             return 'ARM forms skip login';
         }
 
+        if (
+            apbct_is_plugin_active('armember-membership/armember-membership.php') &&
+            (
+                Post::getString('action') === 'arm_check_exist_field' ||
+                Get::getString('action') === 'arm_check_exist_field'
+            )
+        ) {
+            return 'ARMember field availability check';
+        }
+
+        if (
+            apbct_is_plugin_active('armember-membership/armember-membership.php') &&
+            Post::getString('action') === 'arm_membership_setup_form_ajax_action' &&
+            Post::getString('setup_action') === 'membership_setup' &&
+            Post::getInt('setup_id') > 0 &&
+            ! is_user_logged_in()
+        ) {
+            return 'ARMember setup registration has direct integration';
+        }
+
         if (apbct_is_plugin_active('ws-form/ws-form.php') && Post::getString('action') === 'the_ajax_hook') {
             return 'WS Form submit service request';
         }
@@ -985,6 +1004,15 @@ function apbct_is_skip_request($ajax = false, $ajax_message_obj = array())
             )
         ) {
             return 'elementor_skip';
+        }
+
+        // Elementor Pro checks Atomic Forms through its spam_check filter.
+        if (
+            Post::getString('action') === 'elementor_pro_atomic_forms_send_form' &&
+            !empty($apbct->settings['forms__contact_forms_test']) &&
+            apbct_is_plugin_active('elementor-pro/elementor-pro.php')
+        ) {
+            return 'elementor_atomic_forms_direct_integration';
         }
 
         // Enfold theme saving settings
@@ -1216,6 +1244,22 @@ function apbct_is_skip_request($ajax = false, $ajax_message_obj = array())
             Post::get('action') === 'wcf_check_email_exists'
         ) {
             return 'Plugin Name: CartFlows; ajax action wcf_check_email_exists';
+        }
+
+        // Plugin Name: MWB HubSpot for WooCommerce; ajax action get_order_detail
+        if (
+            apbct_is_plugin_active('makewebbetter-hubspot-for-woocommerce/makewebbetter-hubspot-for-woocommerce.php') &&
+            Post::get('action') === 'get_order_detail'
+        ) {
+            return 'Plugin Name: MWB HubSpot for WooCommerce; ajax action get_order_detail';
+        }
+
+        // Plugin Name: MWB HubSpot for WooCommerce; ajax action hubwoo_save_guest_user_cart
+        if (
+            apbct_is_plugin_active('makewebbetter-hubspot-for-woocommerce/makewebbetter-hubspot-for-woocommerce.php') &&
+            Post::get('action') === 'hubwoo_save_guest_user_cart'
+        ) {
+            return 'Plugin Name: MWB HubSpot for WooCommerce; ajax action hubwoo_save_guest_user_cart';
         }
 
         // Plugin Name: Profile Builder; ajax action wppb_conditional_logic
@@ -1780,6 +1824,14 @@ function apbct_is_skip_request($ajax = false, $ajax_message_obj = array())
         ) {
             return 'EventPrime - skip actions';
         }
+
+        // KB Advanced Forms - skip advanced form submit action
+        if (
+            apbct_is_plugin_active('kb-advanced-forms/kb-advanced-forms.php') &&
+            Post::equal('action', 'kb_process_advanced_form_submit')
+        ) {
+            return 'kb_process_advanced_form_submit';
+        }
     } else {
         /*****************************************/
         /*  Here is non-ajax requests skipping   */
@@ -2297,7 +2349,8 @@ function apbct__is_wordpress_loopback_request()
 }
 
 /**
- * Generates MD5 hash for email encoder pass key
+ * Generates MD5 hash for email encoder pass key.
+ * The key is public, so it only hints that the visitor may have passed the decoding check.
  *
  * @return string
  */
@@ -2305,7 +2358,33 @@ function apbct_get_email_encoder_pass_key()
 {
     global $apbct;
 
-    return md5(Helper::ipGet() . $apbct->api_key . 'email_encoder');
+    return md5(Helper::ipGet('real', false) . $apbct->api_key . 'email_encoder');
+}
+
+/**
+ * Remembers on the server side that the visitor passed the contact decoding check.
+ *
+ * @return bool Whether the server-side pass mark was saved.
+ */
+function apbct_email_encoder_set_passed()
+{
+    return AltSessions::set('apbct_email_encoder_verified', '1') !== false;
+}
+
+/**
+ * Checks whether contacts may be shown without encoding to the visitor who passed the decoding check.
+ *
+ * @return bool
+ */
+function apbct_is_email_encoder_passed()
+{
+    // Cheap check first, so the sessions storage is queried only for visitors who decoded contacts.
+    if ( Cookie::get('apbct_email_encoder_passed') !== apbct_get_email_encoder_pass_key() ) {
+        return false;
+    }
+
+    // The verified mark is not in the list of values a visitor can set remotely.
+    return AltSessions::get('apbct_email_encoder_verified') === '1';
 }
 
 /**

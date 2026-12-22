@@ -2,6 +2,7 @@
 
 namespace Cleantalk\ApbctWP\FindSpam\ListTable;
 
+use Cleantalk\ApbctWP\Escape;
 use Cleantalk\ApbctWP\Variables\Get;
 use Cleantalk\ApbctWP\Variables\Post;
 use Cleantalk\Common\TT;
@@ -74,15 +75,15 @@ class Comments extends \Cleantalk\ApbctWP\CleantalkListTable
         $ip             = $item['ct_comment']->comment_author_IP;
 
         // Avatar, nickname
-        $column_content .= '<strong>' . $item['ct_comment']->comment_author . '</strong>';
+        $column_content .= '<strong>' . Escape::escHtml($item['ct_comment']->comment_author) . '</strong>';
         $column_content .= '<br /><br />';
 
         // Email
         if ( ! empty($email) ) {
             //HANDLE LINK
-            $column_content .= "<a href='mailto:$email'>$email</a>"
+            $column_content .= "<a href='mailto:" . Escape::escAttr($email) . "'>" . Escape::escHtml($email) . "</a>"
                                . (! $this->apbct->white_label
-                    ? "<a href='https://cleantalk.org/blacklists/$email' target='_blank'>"
+                    ? "<a href='https://cleantalk.org/blacklists/" . Escape::escAttr($email) . "' target='_blank'>"
                       . "&nbsp;<img src='" . APBCT_URL_PATH . "/inc/images/new_window.gif' alt='Ico: open in new window' border='0' style='float:none' />"
                       . "</a>"
                     : '');
@@ -94,9 +95,9 @@ class Comments extends \Cleantalk\ApbctWP\CleantalkListTable
 
         // IP
         if ( ! empty($ip) ) {
-            $column_content .= "<a href='edit-comments.php?s=$ip&mode=detail'>$ip</a>"
+            $column_content .= "<a href='edit-comments.php?s=" . Escape::escAttr($ip) . "&mode=detail'>" . Escape::escHtml($ip) . "</a>"
                                . (! $this->apbct->white_label
-                    ? "<a href='https://cleantalk.org/blacklists/$ip ' target='_blank'>"
+                    ? "<a href='https://cleantalk.org/blacklists/" . Escape::escAttr($ip) . "' target='_blank'>"
                       . "&nbsp;<img src='" . APBCT_URL_PATH . "/inc/images/new_window.gif' alt='Ico: open in new window' border='0' style='float:none' />"
                       . "</a>"
                     : '');
@@ -125,13 +126,13 @@ class Comments extends \Cleantalk\ApbctWP\CleantalkListTable
         $column_content .= sprintf(
             __('Submitted on <a href="%1$s">%2$s at %3$s</a>'),
             get_comment_link($id),
-            get_comment_date(__('Y/m/d'), $id),
-            get_comment_date(get_option('time_format'), $id)
+            get_comment_date(__('Y/m/d'), $id) ?: '',
+            get_comment_date(get_option('time_format'), $id) ?: ''
         );
 
         $column_content .= '</div>';
 
-        $column_content .= '<p>' . $item['ct_comment']->comment_content . '</p>';
+        $column_content .= '<p>' . Escape::escKsesPost($item['ct_comment']->comment_content) . '</p>';
 
         $column_content .= '</div>';
 
@@ -291,12 +292,16 @@ class Comments extends \Cleantalk\ApbctWP\CleantalkListTable
 
     public function approveSpam($id)
     {
-        $comment_meta = delete_comment_meta((int)$id, 'ct_marked_as_spam');
+        $id = (int)$id;
+        if ( $id < 1 ) {
+            return;
+        }
+        $comment_meta = delete_comment_meta($id, 'ct_marked_as_spam');
 
         if ( $comment_meta ) {
-            wp_set_comment_status((int)$id, '1');
-            update_comment_meta((int)$id, 'ct_marked_as_approved', '1');
-            apbct_comment__send_feedback((int)$id, 'approve', false, true);
+            wp_set_comment_status($id, '1');
+            update_comment_meta($id, 'ct_marked_as_approved', '1');
+            apbct_comment__send_feedback($id, 'approve', false, true);
         }
     }
 
@@ -304,11 +309,13 @@ class Comments extends \Cleantalk\ApbctWP\CleantalkListTable
     {
         if ( ! empty($ids) ) {
             foreach ( $ids as $id ) {
+                $id = (int)$id;
                 // Only act on comments that were marked as spam by CleanTalk
-                if ( ! delete_comment_meta((int)$id, 'ct_marked_as_spam') ) {
+                $marked_as_spam = $id > 0 && delete_comment_meta($id, 'ct_marked_as_spam');
+                if ( ! $marked_as_spam ) {
                     continue;
                 }
-                $comment = get_comment((int)$id);
+                $comment = get_comment($id);
                 if (is_int($comment) || $comment instanceof \WP_Comment) {
                     wp_trash_comment($comment);
                 }
@@ -320,11 +327,13 @@ class Comments extends \Cleantalk\ApbctWP\CleantalkListTable
     {
         if ( ! empty($ids) ) {
             foreach ( $ids as $id ) {
+                $id = (int)$id;
                 // Only act on comments that were marked as spam by CleanTalk
-                if ( ! delete_comment_meta((int)$id, 'ct_marked_as_spam') ) {
+                $marked_as_spam = $id > 0 && delete_comment_meta($id, 'ct_marked_as_spam');
+                if ( ! $marked_as_spam ) {
                     continue;
                 }
-                $comment = get_comment((int)$id);
+                $comment = get_comment($id);
                 if (is_int($comment) || $comment instanceof \WP_Comment) {
                     wp_spam_comment($comment);
                 }

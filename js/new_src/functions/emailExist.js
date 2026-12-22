@@ -1,6 +1,9 @@
 import {ctSetCookie, storeParams} from './storeParams';
 import {sendAJAX, sendREST} from './ajaxHandlers';
 
+let emailExistCurrentInput = null;
+let emailExistPositionListenersAdded = false;
+const emailExistObservedInputs = new WeakSet();
 const checkedEmailsExist = {};
 
 export function startEmailExist() {
@@ -167,10 +170,7 @@ function viewCheckEmailExist(e, state, textResult) {
         envelope = document.createElement('div');
         envelope.setAttribute('class', 'apbct-check_email_exist-block');
         envelope.setAttribute('id', 'apbct-check_email_exist-block');
-        window.addEventListener('scroll', function() {
-            envelope.style.top = inputEmail.getBoundingClientRect().top + 'px';
-        });
-        parentElement.after(envelope);
+        document.body.append(envelope);
     }
 
     // hint
@@ -180,11 +180,7 @@ function viewCheckEmailExist(e, state, textResult) {
         hint = document.createElement('div');
         hint.setAttribute('class', 'apbct-check_email_exist-popup_description');
         hint.setAttribute('id', 'apbct-check_email_exist-popup_description');
-        window.addEventListener('scroll', function() {
-            hint.style.top = envelope.getBoundingClientRect().top + 'px';
-        });
-
-        envelope.after(hint);
+        document.body.append(hint);
     }
 
     // draw on init
@@ -243,13 +239,13 @@ function viewCheckEmailExist(e, state, textResult) {
  * @param {HTMLInputElement} inputEmail
  */
 function setElementsPositions(inputEmail) {
-    if (!inputEmail instanceof HTMLInputElement) {
+    if (!(inputEmail instanceof HTMLInputElement)) {
         return;
     }
     /** @type {DOMRect} */
     const inputRect = inputEmail.getBoundingClientRect();
-    const inputHeight = inputEmail.offsetHeight;
-    const inputWidth = inputEmail.offsetWidth;
+    const inputHeight = inputRect.height;
+    const inputWidth = inputRect.width;
     const envelopeWidth = inputHeight * 1.2;
     let backgroundSize;
     let fontSizeOrWidthAfterStyle = 0;
@@ -298,6 +294,7 @@ function setElementsPositions(inputEmail) {
     if (hint) {
         hint.style.width = `${inputWidth}px`;
         hint.style.left = `${inputRect.left}px`;
+        hint.style.top = `${inputRect.top - hint.getBoundingClientRect().height}px`;
     }
 }
 
@@ -306,9 +303,18 @@ function setElementsPositions(inputEmail) {
  * @param {HTMLInputElement} inputEmail - Dom element to change
  */
 function listenRequiredRedrawing(inputEmail) {
-    window.addEventListener('resize', function() {
-        setElementsPositions(inputEmail);
-    });
+    emailExistCurrentInput = inputEmail;
+    if (!emailExistPositionListenersAdded) {
+        const redraw = () => setElementsPositions(emailExistCurrentInput);
+        window.addEventListener('resize', redraw);
+        window.addEventListener('scroll', redraw, true);
+        emailExistPositionListenersAdded = true;
+    }
+
+    if (emailExistObservedInputs.has(inputEmail)) {
+        return;
+    }
+    emailExistObservedInputs.add(inputEmail);
 
     const formChangesToListen = [
         {
@@ -334,7 +340,7 @@ function listenRequiredRedrawing(inputEmail) {
             aForm.selector,
             aForm.observerConfig,
             () => {
-                setElementsPositions(aForm.emailElement);
+                setElementsPositions(emailExistCurrentInput);
             });
     });
 }

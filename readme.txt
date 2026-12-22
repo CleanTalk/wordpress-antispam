@@ -1,19 +1,17 @@
-=== Spam Protection for Forms & Comments. Anti-Spam by CleanTalk === 
+=== Anti-Spam, Honeypot, CAPTCHA Free Spam Protection by CleanTalk ===
 Contributors: glomberg, alexandergull, sergefcleantalk, antonv1
-Tags: anti-spam, spam protection, contact form spam, spam, captcha
+Tags: spam, antispam, anti-spam, captcha, firewall
 Requires at least: 4.7
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.2
-Stable tag: 6.90
+Stable tag: 6.95
 License: GPLv2
 
-Top-rated antispam for forms, comments & reviews. No CAPTCHAs, just background spam protection. Free trial, then $12/year with unlimited checks.
+Advanced antispam for comments, fake registrations, orders & contact forms spam. No CAPTCHA, FireWall and honeypot. We catch spam others miss!
 
 == Description ==
 
-Top-rated antispam for forms, comments & reviews. No CAPTCHAs, just background spam protection. Free trial, then $12/year with **unlimited checks**.
-
-**Trusted by over 200,000 websites** and rated among the top anti-spam solutions for WordPress in 2026. Powered by a **global spam detection network that includes over 1,078,000 websites** and helps stop spam before it reaches your website. 
+**The Anti-Spam plugin is trusted by over 200,000 websites** and powered by a **global spam detection network**. CleanTalk “eats” spam before it reaches your website. By using cloud-based, API-driven analysis and shared spam intelligence, it provides more advanced protection than local, standalone plugins that don’t use a cloud API — helping catch spam they may miss.
 
 = 🛡️ Anti-Spam Protection for your entire WordPress site =
 
@@ -22,8 +20,13 @@ Top-rated antispam for forms, comments & reviews. No CAPTCHAs, just background s
 * **WooCommerce** — stop fake orders, spam registrations, and spam reviews.
 * **User registrations** — prevent spam accounts and automated registrations.
 * **Subscriptions and bookings** — filter unwanted and automated submissions.
-* **Email validation** — detect fake, disposable, and suspicious email addresses.
-* **Spam FireWall** — block known spam bots before they reach your forms.
+
+= ✨ More Than Just Anti-Spam =
+* 🛡️ **Spam FireWall** — block known spam bots before they reach your forms.
+* ✉️  **Real-Time Email validation**   — detects fake, disposable, and suspicious email addresses.
+* 📋 **Anti-Spam Log** — shows every checked request, so you can see what was accepted or blocked and review possible false positives.
+* 🔒 **Contact Data Protection** — protects published email addresses and phone numbers from being harvested by bots.
+* 👤 **Real Person Badge!**  — identifies and highlights real people in WordPress comments and can automatically approve legitimate, non-spam comments.
 
 = 🧩 No CAPTCHA. No Puzzles. Less Friction. =
 
@@ -32,6 +35,14 @@ CleanTalk analyzes submissions automatically in the background. Visitors don't n
 = ⚡Quick Setup =
 
 Install the plugin, connect it to the CleanTalk Anti-Spam service, and your WordPress site is protected.
+
+= 🖥️ WP-CLI Support for Developers and AI Agents =
+
+CleanTalk Anti-Spam supports WP-CLI, allowing developers, AI agents, and automation tools to install, connect, and configure spam protection directly from the command line without accessing the WordPress dashboard.
+
+Ideal for automated WordPress deployments, AI-powered website management, hosting providers, and agencies managing multiple websites.
+
+[WP-CLI commands and documentation](https://cleantalk.org/help/wp-cli).
 
 = ⭐ Public reviews =
 
@@ -43,11 +54,16 @@ Install the plugin, connect it to the CleanTalk Anti-Spam service, and your Word
 > Improve Your Security WordPress Spam Protection With CleanTalk Anti-Spam
 > <a href="https://thehackernews.com/2023/07/improve-your-security-wordpress-spam.html" target="_blank">The Hacker News</a>.
 
+= Free trial then $12 per year =
+CleanTalk is an anti-spam plugin which works with the premium Cloud Anti-Spam service cleantalk.org. This plugin as a service <a href="https://developer.wordpress.org/plugins/wordpress-org/detailed-plugin-guidelines/#6-software-as-a-service-is-permitted">https://developer.wordpress.org/plugins/wordpress-org/detailed-plugin-guidelines/#6-software-as-a-service-is-permitted</a>
+
 = 🗂️ Managing Multiple Websites? =
 CleanTalk also works well for agencies, developers, and website managers. Protect and manage multiple client websites from one CleanTalk account with **unlimited checks for spam**.
 
-= 💬 AntiSpam protection for comments =
+= 💬 AntiSpam protection and moderation for comments =
 Native spam protection for WordPress, JetPack comments and any other comment plugins. The plugin moves spam comments to SPAM folder or you can set the option to ban spam comments silently. You can also enable the option in the plugin settings to auto-delete comments from SPAM folder.
+
+CleanTalk can also **automatically approve legitimate, non-spam comments**, helping you spend **less time moderating** your blog.
 
 = 📩 Contact Form 7 Antispam =
 Plugin extends spam protection for Contact Form 7 (CF7). It can be used with any other third-party spam filters.
@@ -144,20 +160,14 @@ Anti-spam by CleanTalk filters spam registrations, spam reviews, and fake orders
 
 Protection for the forms above works as a built-in feature of Anti-Spam by CleanTalk without requiring any additional actions from the user.
 
-= Check existing comments for spam. Bulk spam comments removal. Spam comment Cleaner =
-With the help of anti-spam by CleanTalk you can inspect through existing comments to find and quickly delete spam comments at once. To use this function, go to WP Console -> Comments -> Find spam comments.
-
-= Check existing users for spam. Bulk spam accounts removal. Spam users cleaner =
-With the help of anti-spam by CleanTalk you can inspect through existing accounts to find and quickly delete spam users at once. For use this function, go to WP Console -> Users -> Check for spam. Also, you can export a list of spam users to the CSV.
+= Check existing users and comments for spam. Bulk spam comments removal. Spam comment Cleaner =
+With the help of anti-spam by CleanTalk you can inspect through existing users, comments to find and quickly delete spam at once. To use this function, go to WP Console -> Comments -> Find spam comments/users.
 
 = Private black lists for anti-spam service =
 Automatically block comments and registrations from your private black IP/email address list.
 
 = Hide «Website» field for comments =
 This option hides the «Website» field from standard WordPress comments forms. After that spammers won't be able to send spam links using «Website» field in the bottom of the comments form.
-
-= Low false/positive rate =
-This plugin uses multiple anti-spam tests to filter spam bots having as low false/positive rate as possible.
 
 = Spam FireWall =
 Spam FireWall allows blocking the most active spam bots before they get access to your website. It prevents spam bots from loading website pages so your web server doesn't have to perform all scripts on these pages. Also it prevents scanning of pages of the website by spam bots. Therefore Spam FireWall significantly reduces the load on your web server. Spam FireWall also makes CleanTalk the two-step protection from spam bots. Spam FireWall is the first step and it blocks the most active spam bots.  CleanTalk Anti-Spam is the second step and checks all other requests on the website in the moment of submitting comments/registers etc. How does it work?
@@ -166,7 +176,7 @@ Spam FireWall allows blocking the most active spam bots before they get access t
  * HTTP request data are being checked in the nearly 5.8 million of the identified spam bot IPs.
  * If it is an active spam bot, the bot gets a blank page, if it is a visitor then he receives a normal page. This process is completely transparent for the visitors.
 
-All the CleanTalk Spam FireWall activity is being logged in the process of filtering.
+CleanTalk SpamFireWall is similar to Cloudflare’s DDoS protection and Bot Management solutions. However, it runs locally on your server, uses your existing hosting and DNS settings, and does not route all your HTTP/HTTPS traffic through Cloudflare’s cloud.
 
 = Spam FireWall: Anti-Flood & Anti-Crawler =
 Spam FireWall: Anti-Flood and Anti-Crawler options are intended for blocking unwanted bots, content parsing, shop goods prices parsing or aggressive website scanning bots. Learn more https://cleantalk.org/help/anti-flood-and-anti-crawler
@@ -181,15 +191,7 @@ Sometimes CAPTCHA reminds us of the doodles of a two year old child. For users w
 *"Ultimately, CAPTCHAs are useless for spam because they're designed to tell you if someone is 'human' or not, but not whether something is spam or not." Matt Mullenweg*
 
 = Real-time email validation. Is email real or Not. =
-It is very important to be sure that the user used his real email address. Spambots very often use fake email addresses, i.e. which addresses do not exist.
-
-CleanTalk will check email addresses for existence in real time.
-
-Non-existing email addresses also entail several other problems for website owners.
-
-* You can never contact them by email,
-* the client will never receive any notifications from you (account activation letter, password recovery, email distribution, notifications, etc.),
-* if you use email marketing for your clients, then a large number of nonexistent emails in the mailing list may result in your IP address being added to various blacklists of email servers.
+It is very important to be sure that the user used his real email address. Spambots very often use fake email addresses, i.e. which addresses do not exist. CleanTalk will check email addresses for existence in real time. Non-existing email addresses also entail several other problems for website owners.
 
 Improve your email list with email validation without fake emails.
 
@@ -198,10 +200,6 @@ Block fake and suspicious users with disposable & temporary emails to improve em
 
 = Stops Spam in Search Form =
 Spam bots can use your search form to make a GET request with spam text. CleanTalk Anti-Spam has the option to protect your website search form from spam bots. Each time, the search generates a new page and if there are many requests, this can create additional load. So, under some conditions, spam searches can be indexed, which affects SEO,
-
-* Anti-Spam protection for website search forms repels spam bots.
-* If your search form gets data too often the CleanTalk Anti-Spam plugin will add a pause and increase it with each new attempt to send data. It saves your web server processor time.
-* Spam protection allows you to not forbid indexation for the crawler bots if you really need it but simultaneously you will get protection from spam bots.
 
 You will always know what users were looking for on your site.
 
@@ -239,6 +237,16 @@ The option helps to block bots. The honeypot field option adds a hidden field to
 
 **Important!** To test spam protection you must post a dummy submissions as website visitor (use must logged out from WordPress console), because the plugin doesn't filter submissions from WordPress administrators.
 
+= Installation via WP-CLI =
+
+Install and activate Anti-Spam by CleanTalk directly from the command line:
+
+`wp plugin install cleantalk-spam-protect --activate`
+
+CleanTalk supports WP-CLI commands for cloud service setup, plugin configuration, and settings templates. Ideal for developers, AI agents, hosting providers, and automated WordPress deployments.
+
+[WP-CLI commands and documentation](https://cleantalk.org/help/wp-cli).
+
 = How can setup plugin in WPMU version? =
 In WordPress multisite version you can switch the plugin to use Global Access key. In this way the plugin doesn't show any options to enter Access key in plugin settings and doesn't show Trial banner in WordPress backend. To setup global CleanTalk access key for all websites in WPMS, define constant in your wp-config.php file before defining database constants:
 
@@ -247,15 +255,7 @@ In WordPress multisite version you can switch the plugin to use Global Access ke
 **Make it before you activated the plugin. If the plugin already activated, deactivate it and add the code and active it again.**
 Now, all subsites will have this access key.
 
-= Manage and control spam protection =
-
-Go to <a href="https://cleantalk.org/my" target="_blank">Dashboard</a> at the cleantalk.org or use <a href="https://play.google.com/store/apps/details?id=org.cleantalk.app">Android</a>, <a href="https://itunes.apple.com/us/app/cleantalk/id825479913?mt=8">iPhone</a> anti-spam app to manage and control spam protection.
-
-
 == Frequently Asked Questions ==
-
-= Does CleanTalk work without CAPTCHA or reCAPTCHA? =
-Yes, CleanTalk works completely without CAPTCHA, puzzles, or manual user challenges.
 
 = Does CleanTalk stop contact form spam? =
 Yes, CleanTalk stops spam in contact forms, registration forms, comments, and other forms on your website. It uses a combination of algorithms and a cloud-based database to identify and block spam submissions in real-time.
@@ -277,9 +277,6 @@ Spammers want to get backlinks from your site to improve their site's PageRank o
 
 = Is the anti-spam protection safe for mobile visitors? =
 Yes, it is. The plugin doesn't block mobile visitors as well as desktop website visitors. It uses several independent anti-spam tests to decrease the number of false outcomes and to have as low false-positive rate as possible. Multiple anti-spam tests help to avoid false/positive blocks for real website visitors even if one of the tests failed.
-
-= What does the plugin do with spam comments? =
-Spam comments are being moved to SPAM folder by default or you can set the option to ban spam comments silently.
 
 = How can I test the anti-spam protection? =
 Please use the email **stop_email@example.com** for comments, contacts or signups to see how the anti-spam protection works. Also, you can see the logs for the last 7 days in the <a href="http://cleantalk.org/my/show_requests">Dashboard</a> or look at the folder "Spam" for banned comments.
@@ -428,18 +425,107 @@ Yes, it will. The Anti-spam by CleanTalk is compatible with any WordPress theme.
 CleanTalk stops up to 99.998% of spam bots, so you can disable other anti-spam plugins (especially CAPTCHA-type anti-spam plugins). In some cases several anti-spam plugins could conflict with each other.
 
 
-
 == Screenshots ==
-1. CleanTalk automatically blocks spam from contact forms, comments, registrations, and WooCommerce without CAPTCHA.
-2. AntiSpam plugin rejected a spam bot at the CAPTCHA less registration form. The plugin provides explanation to visitor and websites about each rejected comment/registration or contact message.
-3. Use AntiSpam analytics tool for each website in service Dashboard to have information about spam/legitimate stats.
-4. Special interface to find spam comments.
-5. Special interface to find spammers in users.
-6. Prevent WooCommerce checkout from spammers.
-7. Prevent spam contact occurs in your life.
-8. Prevent any other spamers, from any other forms, for example from WPForms.
+1. The Anti-Spam plugin rejected a spam bot on a CAPTCHA-free registration form. The plugin provides an explanation to visitors and website owners for each rejected comment, registration, or contact message.
+2. Prevents spam on Contact Form 7 forms.
+3. Prevents spammers from placing WooCommerce orders.
+4. Prevents spam from other forms as well, including WPForms.
+5. Prevents spam in the FluentBooking plugin.
+6. Prevents spam donations through the GiveWP donation plugin.
+7. CleanTalk automatically blocks spam from contact forms, comments, registrations, and WooCommerce without CAPTCHA.
+8. Use the Anti-Spam analytics tool for each website in the service dashboard to view spam and legitimate request statistics.
+9. Plugin’s basic settings.
+10. Advanced settings to fine-tune protection for various types of forms, cache compatibility, comment moderation policies, data encoding, URL exclusions, SpamFireWall, and UX/UI settings.
+11. Real Person Badge — highlights legitimate commenters and adds a badge showing they’ve been verified as real users, not spammers. It also automatically approves legitimate, non-spam comments.
+12. SpamFireWall in action. It blocks the most active and well-known spam bots before they reach your website’s content.
 
 == Changelog ==
+
+= 6.95 21.12.2026 =
+* Fix. Integration. Add dedicated Elementor Pro Atomic Forms check. (#943)
+* Fix. Pluggable. Fix for integrations
+* Fix. SFW. Getting IPs for FW modules fixed. (#946)
+* Fix. SFW. Random get parameter fixed. (#945)
+* Fix. External forms. Normalize IDN domains.
+* Fix. Code. Checking the 'moderate' parameter when sending send_logs
+* Fix. WPMS. Default to the mutual access key mode. (#941)
+* Upd. External Forms. Added source/origin check before handle.
+* Upd. External Forms. HMAC sign added for buffer mode.
+* Upd. External Forms. Flows split to buffer, js-custom forms and direct integration via force-ajax.
+
+= 6.94 08.12.2026 =
+* Fix. CI. Pass static checks with WordPress 7.2.
+* Fix. External forms. Protect forms decoded by Force Protection.
+* Fix. Block page. Use WordPress status headers on PHP 8.5.
+* Fix. BriefData. Saving brief_data only when changing
+* Fix. Api. 501 error correction, key verification before API call, sfw_logs parsing
+* Fix. Queue. Edit the false SFW update notification, edit the parsing of nested arrays
+* Fix. Common. No cookie data gathering fixed.
+
+= 6.93 25.11.2026 =
+* Fix. Comments. Email indicator and Real Person Badge display.
+* Fix. General. Contact form exclusions. (#933)
+* Fix. Settings. Editing the key input field display on a multisite and transferring the key before validation
+* Fix. Helper. DNS resolve hostnames fixed.
+* Fix. Helper. Getting IP fixed. (#932)
+* Fix. SFW. SFW updating details added.
+* Fix. SFW. SFW updating errors output fixed.
+* Fix. Check email before POST. Fixed duplicated requests due blur exit on autocomplete forms.
+* Fix. JS keys get. Fixed static method callback call.
+* Upd. Connection Reports. Split API and Moderate emails.
+* Upd. Settings. Remove broken hoster account utilization (multisite__service_utilization).
+* Fix. Integration. External forms integration fixed #2.
+* Fix. Integration. External forms integration fixed.
+* Upd. Common libs.
+* Fix. Psalm.
+* Fix. REST. Preserve JSON strings in contacts and ForceProtection requests.
+* Fix. ForceProtection. Restore internal form protection after decoding.
+* Upd. ContactsEncoder. Passed cookie decision synchronized.
+* Upd. ContactsEncoder. REST/AJAX response splitted.
+* Upd. REST check. Response wrapped in WP_REST_Response.
+* Upd. Pixel. REST/AJAX response splitted.
+* Upd. ForceProtection. REST/AJAX response splitted.
+* Upd. Email exist check. REST/AJAX response splitted.
+* Upd. Email check before post. REST/AJAX response splitted.
+* Fix. Email exist check. Forgotten debug state for ajax/rest removed.
+* Upd. JS keys. REST/AJAX response splitted.
+* Upd. AltSessions. REST/AJAX response splitted.
+* Fix. Connection reports. Email template and data fixed.
+* Upd. Connection reports. Reports display updated.
+* New. Connection reports. Reports for API calls implemented.
+
+= 6.92 11.11.2026 =
+* Fix. WPMS. White Label subsite key is validated again: the API does not return user_token anymore.
+* Fix. SFW. Update on local domains no longer hangs: removed 127.0.0.1 is subtracted from the personal expected count.
+* Fix. SFW. Admin IP whitelisting via background AJAX with auth_key.
+* Fix. CSV export. Regex forced.
+* Fix. WooCommerce. Block checkout account creation is checked as an order when registration during checkout check is off.
+* Fix. Integration. Elementor pro Atomic forms integration fixed #2.
+* Fix. Integration. Elementor pro Atomic forms integration fixed.
+* Code. Common libs updated.
+* Fix. Contacts encoder. Styles including fixed.
+* Fix. Get Fields Any. Email regex pattern fixed.
+* Fix. Helper. IP v6 normalization fixed.
+* Fix. Integrations. Service request excluded for MWB HubSpot for WooCommerce.
+* New. Integration. ARMembership registrations.
+
+= 6.91 27.10.2026 =
+* Fix. Settings. Improve hide function.
+* Fix. SFW. AC/AF pass cookie value fixed. (#917)
+* Upd. Firewall. Improve fw check.
+* Fix. Settings. Getting brief fixed. (#914)
+* Fix.code.improve statement (#912)
+* Upd. Code. Editing token validation for ipv6
+* Upd. Code. Editing the definition of an authorized user
+* Fix. Code. Set cookie expires attribute fixed.
+* Fix. Anti Flood. Passed cookie fixed. (#910)
+* Fix. Integration. Brevo (Sendinblue) integration fixed. (#911)
+* Fix. Cookies. Sync event token on refresh events.
+* Fix. Alt Sessions. Removed duplicated request.
+* Fix. Contact Encoder. Fixed mobile layout.
+* Upd. Cleantalk.php. Rotate moderate. Now use CURLOPT_RESOLVE for IP instead of converting IP as string if IP is used as fallback. (#894)
+* New. Integration. LeakyPaywall plugin.
+* Fix. Code. Fix getID multi sign.
 
 = 6.90 13.10.2026 =
 * Fix. Comments checker. Feedback success message fixed. (#907)

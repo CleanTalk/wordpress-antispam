@@ -52,6 +52,6 @@ class LoginIPKeeper
     {
         $user_id = TT::toInt($user_id);
         $ip = get_user_meta($user_id, self::$wp_meta_name, true);
-        return Helper::ipValidate($ip) ? $ip : null;
+        return is_string($ip) && Helper::ipValidate($ip) ? $ip : null;
     }
 }

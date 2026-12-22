@@ -35,6 +35,22 @@ export function ctNoCookieAttachHiddenFieldsToForms() {
                 continue;
             }
 
+            // Skip adding hidden fields for the external forms if this option is disabled
+            if (
+                typeof(forms[i].action) == 'string' &&
+                ( forms[i].action.indexOf('http://') !== -1 ||
+                    forms[i].action.indexOf('https://') !== -1 )
+            ) {
+                try {
+                    const host = new URL(forms[i].action).hostname.toLowerCase();
+                    if (host !== location.hostname.toLowerCase() && +ctPublic.settings__forms__check_external) {
+                        continue;
+                    }
+                } catch (e) {
+                    // Unparsable action: treat as internal form
+                }
+            }
+
             // ignore forms with get method @todo We need to think about this
             if (forms[i].getAttribute('method') === null ||
                 forms[i].getAttribute('method').toLowerCase() === 'post') {

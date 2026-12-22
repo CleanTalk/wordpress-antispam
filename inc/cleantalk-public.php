@@ -140,11 +140,11 @@ function apbct_init()
     }
 
     //hook for Anonymous Post
-    if ( $apbct->settings['data__general_postdata_test'] == 1 && empty(Post::get('ct_checkjs_cf7')) ) {
+    if ( $apbct->settings['data__general_postdata_test'] == 1 ) {
         add_action('init', 'ct_contact_form_validate_postdata', 1000);
     }
 
-    if ( $apbct->settings['forms__general_contact_forms_test'] == 1 && empty(Post::get('ct_checkjs_cf7')) && ! apbct_is_direct_trackback() ) {
+    if ( $apbct->settings['forms__general_contact_forms_test'] == 1 && ! apbct_is_direct_trackback() ) {
         add_action('CMA_custom_post_type_nav', 'ct_contact_form_validate_postdata', 1);
         add_action('init', 'ct_contact_form_validate', 999);
         if (
@@ -156,7 +156,7 @@ function apbct_init()
         }
     }
 
-    if ( $apbct->settings['data__general_postdata_test'] == 1 && empty(Post::get('ct_checkjs_cf7')) ) {
+    if ( $apbct->settings['data__general_postdata_test'] == 1 ) {
         add_action('CMA_custom_post_type_nav', 'ct_contact_form_validate_postdata', 1);
     }
 
@@ -337,12 +337,11 @@ function apbct_init()
     }
 
     if ( apbct_is_user_enable() ) {
-        if ( $apbct->settings['forms__general_contact_forms_test'] == 1 && ! Post::get('comment_post_ID') && ! Get::get('for') && ! apbct_is_direct_trackback() ) {
+        if ( $apbct->settings['forms__general_contact_forms_test'] == 1 && ! Post::get('comment_post_ID') && ! apbct_is_direct_trackback() ) {
             add_action('init', 'ct_contact_form_validate', 999);
         }
         if ( apbct_is_post() &&
              $apbct->settings['data__general_postdata_test'] == 1 &&
-             ! Post::get('ct_checkjs_cf7') &&
              ! is_admin() &&
              ! apbct_is_user_role_in(array('administrator', 'moderator'))
         ) {
@@ -506,12 +505,24 @@ function apbct_buffer_modify_by_string()
                 }
                 $method = $group_method[1];
 
-                $hidden_fields = '<input type="hidden" name="cleantalk_hidden_action" value="' . $action . '">';
-                $hidden_fields .= '<input type="hidden" name="cleantalk_hidden_method" value="' . $method . '">';
+                $escaped_action = esc_attr($action);
+                $escaped_method = esc_attr($method);
+                // Sign the values the browser decodes from hidden attributes, not their HTML representation.
+                $signature = \Cleantalk\ApbctWP\ExternalForms\BufferFormSecurity::getSignature(
+                    html_entity_decode($escaped_action, ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+                    html_entity_decode($escaped_method, ENT_QUOTES | ENT_HTML5, 'UTF-8')
+                );
+                $hidden_fields = '<input type="hidden" name="cleantalk_buffer_action" value="' . $escaped_action . '">';
+                $hidden_fields .= '<input type="hidden" name="cleantalk_buffer_method" value="' . $escaped_method . '">';
+                $hidden_fields .= '<input type="hidden" name="cleantalk_buffer_signature" value="'
+                    . esc_attr($signature) . '">';
 
-                $modified_match = preg_replace(
+                $local_action = esc_url(home_url(add_query_arg(array(), $wp->request)));
+                $modified_match = preg_replace_callback(
                     '/action="\S*"/',
-                    'action="' . home_url(add_query_arg(array(), $wp->request)) . '"',
+                    static function () use ($local_action) {
+                        return 'action="' . $local_action . '"';
+                    },
                     $match[0]
                 );
                 $modified_match = preg_replace('/method="\S*"/', 'method="POST"', $modified_match);
@@ -528,57 +539,64 @@ function apbct_buffer_modify_by_dom()
 {
     global $apbct, $wp;
 
-    $site_url   = get_option('home');
-    $site__host = parse_url($site_url, PHP_URL_HOST);
-
-    $dom = new DOMDocument();
-    @$dom->loadHTML($apbct->buffer, LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD);
-
-    $forms = $dom->getElementsByTagName('form');
-
-    foreach ( $forms as $form ) {
-        $action       = $form->getAttribute('action');
-        $action       = $action ?: $site_url;
-        $action__host = parse_url($action, PHP_URL_HOST);
-
-        // Check if the form directed to the third party site
-        if ( $action__host !== null && $site__host != $action__host ) {
-            $method = $form->getAttribute('method');
-            $method = $method ?: 'get';
-            // Directs form to our site
-            $form->setAttribute('method', 'POST');
-            $form->setAttribute('action', home_url(add_query_arg(array(), $wp->request)));
-
-            // Add cleantalk_hidden_action
-            $new_input = $dom->createElement('input');
-            $new_input->setAttribute('type', 'hidden');
-            $new_input->setAttribute('name', 'cleantalk_hidden_action');
-            $new_input->setAttribute('value', $action);
-            $form->appendChild($new_input);
-
-            // Add cleantalk_hidden_method
-            $new_input = $dom->createElement('input');
-            $new_input->setAttribute('type', 'hidden');
-            $new_input->setAttribute('name', 'cleantalk_hidden_method');
-            $new_input->setAttribute('value', $method);
-            $form->appendChild($new_input);
-        }
-    }
-    unset($form);
-
-    $html = $dom->getElementsByTagName('html');
-
-    return is_object($html) && isset($html[0], $html[0]->childNodes[0]) && $dom->getElementsByTagName('rss')->length == 0
-        ? $dom->saveHTML()
-        : $apbct->buffer;
+    $rewriter = new \Cleantalk\ApbctWP\ExternalForms\HtmlBufferRewriter(
+        $apbct->buffer,
+        get_option('home'),
+        esc_url_raw(home_url(add_query_arg(array(), $wp->request)))
+    );
+    return $rewriter->rewrite();
 }
 
 /**
- * Adds cookie script filed to head
+ * Makes the native JS check cookie available before the search form can be submitted.
  */
 function apbct_hook__wp_head__set_cookie__ct_checkjs()
 {
-    ct_add_hidden_fields('ct_checkjs', false, true, true);
+    global $apbct;
+
+    if ( $apbct->data['cookies_type'] !== 'native' || $apbct->settings['forms__search_test'] != 1 ) {
+        ct_add_hidden_fields('ct_checkjs', false, true, true);
+        return null;
+    }
+
+    if (
+        apbct_is_amp_request() ||
+        apbct_exclusions_check__url() ||
+        ( $apbct->settings['data__protect_logged_in'] != 1 && is_user_logged_in() )
+    ) {
+        return null;
+    }
+
+    $checkjs_key = ct_get_checkjs_value();
+    if ( $checkjs_key === null ) {
+        return null;
+    }
+
+    $cookie = apbct__get_cookie_prefix() . 'ct_checkjs=' . rawurlencode((string) $checkjs_key) . '; path=/; samesite=lax';
+    $encoded_cookie = wp_json_encode($cookie);
+    if ( $encoded_cookie === false ) {
+        return null;
+    }
+
+    $script_attrs = array(
+        'id' => 'apbct-init-js-check',
+        'data-no-defer' => '1',
+        'data-ezscrex' => 'false',
+        'data-cfasync' => 'false',
+        'data-pagespeed-no-defer' => true,
+    );
+    if ( class_exists('Cookiebot_WP') ) {
+        $script_attrs['data-cookieconsent'] = 'ignore';
+    }
+
+    $script = apbct_get_inline_script_tag(
+        '/* ' . $script_attrs['id'] . ' */ document.cookie = ' . $encoded_cookie
+        . ' + (location.protocol === "https:" ? "; secure" : "");',
+        $script_attrs
+    );
+    $allowed_html = apbct_get_inline_script_kses();
+    $allowed_html['script'] = ($allowed_html['script'] ?? array()) + array_fill_keys(array_keys($script_attrs), true);
+    echo Escape::escKses($script, $allowed_html);
 
     return null;
 }
@@ -891,13 +909,13 @@ function ct_die($_comment_id, $_comment_status)
         }
 
         if ( ! headers_sent() ) {
-            http_response_code(200);
+            status_header(200);
         }
         die($ct_die_page);
     }
 
     if ( ! headers_sent() ) {
-        http_response_code(200);
+        status_header(200);
     }
     die("Forbidden. Sender blacklisted. Blocked by CleanTalk");
 }
@@ -945,7 +963,7 @@ function ct_die_extended($comment_body)
         }
 
         if ( ! headers_sent() ) {
-            http_response_code(200);
+            status_header(200);
         }
         $allowed_html = array(
             'html' => array(
@@ -984,7 +1002,7 @@ function ct_die_extended($comment_body)
     }
 
     if ( ! headers_sent() ) {
-        http_response_code(200);
+        status_header(200);
     }
     die("Forbidden. Sender blacklisted. Blocked by CleanTalk");
 }
@@ -1291,10 +1309,12 @@ function ct_enqueue_styles_public()
         $apbct->settings['data__general_postdata_test']
     ) {
         ApbctEnqueue::getInstance()->css('cleantalk-public.css');
-        ApbctEnqueue::getInstance()->css('cleantalk-email-decoder.css');
     }
     if ( $apbct->settings['comments__the_real_person'] ) {
         ApbctEnqueue::getInstance()->css('cleantalk-trp.css');
+    }
+    if ( $apbct->settings['data__email_decoder'] ) {
+        ApbctEnqueue::getInstance()->css('cleantalk-email-decoder.css');
     }
 }
 
@@ -1320,7 +1340,7 @@ function apbct_enqueue_and_localize_public_scripts()
         // Attention! Skip old enqueue way for external script.
         wp_enqueue_script(
             'ct_bot_detector',
-            APBCT_BOT_DETECTOR_SCRIPT_URL,
+            BotDetectorService::getWrapperUrl(),
             [],
             APBCT_VERSION,
             array(
@@ -1408,6 +1428,7 @@ function apbct_rocket_delay_js_exclusions($excluded)
     return array_merge($excluded, array(
         'var ctPublicFunctions',
         'var ctPublic',
+        'apbct-init-js-check',
         '/cleantalk-spam-protect/(.*)'
     ));
 }
@@ -1428,6 +1449,7 @@ function apbct_perfmatters_delay_js_exclusions($excluded)
         'var ctPublic',
         'ctPublicFunctions',
         'ctPublic',
+        'apbct-init-js-check',
         '/cleantalk-spam-protect/(.*)'
     ));
 }
@@ -1448,6 +1470,7 @@ function apbct_perfmatters_remove_from_delayed_scripts($included)
     return array_filter($included, function ($item) {
         return stripos($item, 'ctPublicFunctions') === false &&
                stripos($item, 'ctPublic') === false &&
+               stripos($item, 'apbct-init-js-check') === false &&
                stripos($item, 'cleantalk-spam-protect') === false;
     });
 }

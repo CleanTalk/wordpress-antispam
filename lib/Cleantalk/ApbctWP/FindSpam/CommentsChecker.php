@@ -247,7 +247,7 @@ class CommentsChecker extends Checker
                 return 'unknown';
             }
 
-            return get_comment_date("Y-m-d", current($first_comment));
+            return get_comment_date("Y-m-d", current($first_comment)) ?: 'unknown';
         }
     }
 

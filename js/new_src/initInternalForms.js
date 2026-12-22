@@ -1,6 +1,6 @@
 /**
  * Imports the internal forms protection as a separate chunk and starts it, if the setting is enabled.
- * The `apbctForceProtectionAllowed` listener is added right away, so the event is not missed while the chunk loads.
+ * The `apbctForceProtectionDecoded` listener is added right away, so the event is not missed while the chunk loads.
  */
 export function initInternalForms() {
     if (!+ctPublic.settings__forms__check_internal) {
@@ -11,7 +11,7 @@ export function initInternalForms() {
 
     setTimeout(() => protectInternalForms(internalForms), 500);
 
-    document.addEventListener('apbctForceProtectionAllowed', () => protectInternalForms(internalForms));
+    document.addEventListener('apbctForceProtectionDecoded', () => protectInternalForms(internalForms));
 }
 
 /**
