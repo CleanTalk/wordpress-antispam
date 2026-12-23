@@ -40,7 +40,7 @@ class Helper
         ),
         'v6' => array(
             '0:0:0:0:0:0:0:1/128', // localhost
-            '0:0:0:0:0:0:a:1/128', // ::ffff:127.0.0.1
+            '0:0:0:0:0:ffff:7f00:1/128', // ::ffff:127.0.0.1
         ),
     );
 
@@ -394,7 +394,7 @@ class Helper
         // Standartizing. Getting current octets/hextets. Adding leading zeros.
         $net_xtet = str_pad(
             decbin(
-                ($ip_type === 'v4' && (int)$net_ip_xtets[$xtet_count]) ? $net_ip_xtets[$xtet_count] : @hexdec(
+                ($ip_type === 'v4' && (int)$net_ip_xtets[$xtet_count]) ? (int)$net_ip_xtets[$xtet_count] : @hexdec(
                     $net_ip_xtets[$xtet_count]
                 )
             ),
@@ -404,7 +404,7 @@ class Helper
         );
         $ip_xtet  = str_pad(
             decbin(
-                ($ip_type === 'v4' && (int)$ip_xtets[$xtet_count]) ? $ip_xtets[$xtet_count] : @hexdec(
+                ($ip_type === 'v4' && (int)$ip_xtets[$xtet_count]) ? (int)$ip_xtets[$xtet_count] : @hexdec(
                     $ip_xtets[$xtet_count]
                 )
             ),
@@ -477,7 +477,16 @@ class Helper
     {
         $cidr = explode('/', $cidr);
 
-        return isset($cidr[0], $cidr[1]) && self::ipValidate($cidr[0]) && preg_match('@\d{1,2}@', $cidr[1]);
+        // The prefix must be a plain decimal number
+        if ( count($cidr) !== 2 || ! preg_match('@^\d{1,3}\z@', $cidr[1]) ) {
+            return false;
+        }
+
+        // The prefix must fit the address family
+        $ip_type = self::ipValidate($cidr[0]);
+        $max_prefix = $ip_type === 'v6' ? 128 : 32;
+
+        return $ip_type !== false && (int) $cidr[1] <= $max_prefix;
     }
 
     /**
@@ -492,8 +501,8 @@ class Helper
         $ip = trim($ip, " \n\r\t\v\x00");
         // Searching for ::ffff:xx.xx.xx.xx patterns and turn it to IPv6
         if (preg_match('/^::ffff:([0-9]{1,3}\.?){4}$/', $ip)) {
-            $ip = dechex((int)sprintf("%u", ip2long(substr($ip, 7))));
-            $ip = '0:0:0:0:0:0:' . (strlen($ip) > 4 ? substr($ip, 0, -4) : '0') . ':' . substr($ip, -4, 4);
+            $ip = str_pad(dechex((int)sprintf("%u", ip2long(substr($ip, 7)))), 8, '0', STR_PAD_LEFT);
+            $ip = '0:0:0:0:0:ffff:' . substr($ip, 0, 4) . ':' . substr($ip, 4);
             // Normalizing hextets number
         } elseif (strpos($ip, '::') !== false) {
             $ip = str_replace('::', str_repeat(':0', 8 - substr_count($ip, ':')) . ':', $ip);
@@ -519,9 +528,22 @@ class Helper
     public static function ipV6Reduce($ip)
     {
         if (strpos($ip, ':') !== false) {
-            $ip = preg_replace('/:0{1,4}/', ':', $ip);
-            $ip = preg_replace('/:{2,}/', '::', $ip);
-            $ip = strpos($ip, '0') === 0 && substr($ip, 1) !== false ? substr($ip, 1) : $ip;
+            if ( strpos($ip, '::') !== false && strpos($ip, '.') === false ) {
+                $ip = str_replace('::', str_repeat(':0', 8 - substr_count($ip, ':')) . ':', $ip);
+                $ip = strpos($ip, ':') === 0 ? '0' . $ip : $ip;
+                $ip = substr($ip, -1) === ':' ? $ip . '0' : $ip;
+            }
+            $ip = preg_replace('/(^|:)0+(?=[0-9a-f])/i', '$1', $ip);
+            if ( strpos($ip, '::') === false && preg_match_all('/(?:^|:)0(?::0)+(?=:|$)/', $ip, $matches, PREG_OFFSET_CAPTURE) ) {
+                $longest = $matches[0][0];
+                foreach ( $matches[0] as $match ) {
+                    if ( substr_count($match[0], '0') > substr_count($longest[0], '0') ) {
+                        $longest = $match;
+                    }
+                }
+                $length = strlen($longest[0]) + (substr($ip, $longest[1] + strlen($longest[0]), 1) === ':' ? 1 : 0);
+                $ip = substr_replace($ip, '::', $longest[1], $length);
+            }
         }
 
         return $ip;
@@ -835,7 +857,7 @@ class Helper
             unset($val);
             //String
         } else {
-            if ( ! preg_match('//u', $obj) ) {
+            if ( ! preg_match('//u', (string) $obj) ) {
                 if ( function_exists('mb_detect_encoding') ) {
                     $encoding = mb_detect_encoding($obj);
                     $encoding = $encoding ?: $data_codepage;
@@ -874,7 +896,7 @@ class Helper
             unset($val);
             //String
         } else {
-            if ($data_codepage !== null && preg_match('//u', $obj)) {
+            if ($data_codepage !== null && preg_match('//u', (string) $obj)) {
                 if ( function_exists('mb_convert_encoding') ) {
                     $obj = mb_convert_encoding($obj, $data_codepage, 'UTF-8');
                 } elseif (version_compare(phpversion(), '8.3', '<')) {
@@ -960,7 +982,7 @@ class Helper
         $buffer = explode("\n", $buffer);
         $buffer = self::bufferTrimAndClearFromEmptyLines($buffer);
         foreach ($buffer as &$line) {
-            $line = str_getcsv($line, ',', '\'', "\0");
+            $line = str_getcsv($line, ',', '\'', "\\"); // DO NOT CHANGE ESCAPE PARAM
         }
 
         return $buffer;
@@ -1010,7 +1032,7 @@ class Helper
     {
         $line = trim(static::bufferCsvPopLine($csv), " \n\r\t\v\x00");
         $line = strpos($line, '\'') === 0
-            ? str_getcsv($line, ',', '\'', "\0")
+            ? str_getcsv($line, ',', '\'', '\\') // DO NOT CHANGE ESCAPE PARAM
             : explode(',', $line);
         if ($map) {
             $line = array_combine($map, $line);
