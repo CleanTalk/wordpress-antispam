@@ -14,7 +14,7 @@ class FluentFormScript extends ScriptIntegrationPlugin
     {
         echo '<script data-pagespeed-no-defer="" src="'
             . APBCT_URL_PATH
-            . '/js/apbct-public-bundle.min.js'
+            . '/js/apbct_public_new.min.js'
             . '?ver=' . APBCT_VERSION . '" id="ct_public_functions-js"></script>';
         $wrapper_url = add_query_arg('ver', APBCT_VERSION, BotDetectorService::getWrapperUrl());
         echo '<script src="' . esc_url($wrapper_url) . '" async id="ct_bot_detector-js" data-wp-strategy="async"></script>';

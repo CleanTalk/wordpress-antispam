@@ -1324,12 +1324,16 @@ function ct_enqueue_styles_public()
  */
 function apbct_enqueue_and_localize_public_scripts()
 {
-    global $apbct;
-
     $in_footer = Constant::is(Constant::APBCT_SERVICE__PLACE_PUBLIC_JS_SCRIPTS_IN_FOOTER, true);
-    // Different JS params
-    $bundle_name = ApbctJsBundleResolver::getBundleName($apbct->settings);
-    ApbctEnqueue::getInstance()->js($bundle_name, array(), $in_footer);
+
+    $enqueue = ApbctEnqueue::getInstance();
+
+    // New bundle for the params
+    $enqueue->js(
+        'apbct_public_new.min.js',
+        array(),
+        $in_footer
+    );
 
     // Bot detector
     if ( apbct__is_bot_detector_enabled() && ! apbct_bot_detector_scripts_exclusion()) {
