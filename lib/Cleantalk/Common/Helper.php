@@ -534,7 +534,7 @@ class Helper
                 $ip = substr($ip, -1) === ':' ? $ip . '0' : $ip;
             }
             $ip = preg_replace('/(^|:)0+(?=[0-9a-f])/i', '$1', $ip);
-            if ( strpos($ip, '::') === false && preg_match_all('/(?:^|:)0(?::0)+(?=:|$)/', $ip, $matches, PREG_OFFSET_CAPTURE) ) {
+            if ( strpos($ip, '::') === false && preg_match_all('/(?:^|:)0(?::0)+(?=:|$)/', $ip, $matches, PREG_OFFSET_CAPTURE) && isset($matches[0][0]) ) {
                 $longest = $matches[0][0];
                 foreach ( $matches[0] as $match ) {
                     if ( substr_count($match[0], '0') > substr_count($longest[0], '0') ) {
