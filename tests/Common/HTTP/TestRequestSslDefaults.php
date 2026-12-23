@@ -75,4 +75,21 @@ class TestRequestSslDefaults extends TestCase
         $this->assertTrue($options[CURLOPT_SSL_VERIFYPEER]);
         $this->assertSame(2, $options[CURLOPT_SSL_VERIFYHOST]);
     }
+
+    public function testStringOptionsAreConvertedToTheirValues()
+    {
+        $request = new RequestSslDefaultsHarness();
+        $request
+            ->setUrl('https://api.cleantalk.org')
+            ->setOptions([
+                'user-agent'      => 'TestAgent/1.0',
+                'headers'         => ['X-Test: 1'],
+                'sslcertificates' => '/path/to/ca.pem',
+            ]);
+        $options = $request->prepareOptionsForTest();
+
+        $this->assertSame('TestAgent/1.0', $options[CURLOPT_USERAGENT]);
+        $this->assertSame(['X-Test: 1'], $options[CURLOPT_HTTPHEADER]);
+        $this->assertSame('/path/to/ca.pem', $options[CURLOPT_CAINFO]);
+    }
 }
