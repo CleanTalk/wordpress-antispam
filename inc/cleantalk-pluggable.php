@@ -1832,6 +1832,16 @@ function apbct_is_skip_request($ajax = false, $ajax_message_obj = array())
         ) {
             return 'kb_process_advanced_form_submit';
         }
+
+        // MemberMouse - skip applying coupon on the checkout page
+        if (
+            apbct_is_plugin_active('membermouse/index.php') &&
+            Post::equal('action', 'module-handle') &&
+            Post::equal('module', 'MM_CheckoutView') &&
+            Post::equal('mm_action', 'applyCoupon')
+        ) {
+            return 'MemberMouse - skip apply coupon';
+        }
     } else {
         /*****************************************/
         /*  Here is non-ajax requests skipping   */
