@@ -257,7 +257,7 @@ class State extends \Cleantalk\Common\State
         // Access key
         'apikey'                                                        => '',
         'multisite__allow_custom_settings'                              => 1,
-        'multisite__work_mode'                                          => 1,
+        'multisite__work_mode'                                          => 2,
         'multisite__hoster_api_key'                                     => '',
 
         // White label settings
@@ -553,6 +553,10 @@ class State extends \Cleantalk\Common\State
 
     protected function setOptions()
     {
+        if ( ! apbct_is_plugin_active_for_network(APBCT_PLUGIN_BASE_NAME) ) {
+            $this->default_network_settings['multisite__work_mode'] = 1;
+        }
+
         // Network settings
         $net_option                 = get_site_option($this->option_prefix . '_network_settings');
         $net_option                 = is_array($net_option)

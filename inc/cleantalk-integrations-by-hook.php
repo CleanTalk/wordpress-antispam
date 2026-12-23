@@ -16,6 +16,11 @@ $apbct_active_integrations = array(
         'setting' => 'forms__check_external',
         'ajax'    => false
     ),
+    'CleantalkExternalFormsBuffer'   => array(
+        'hook'    => 'init',
+        'setting' => 'forms__check_external',
+        'ajax'    => false
+    ),
     'CleantalkExternalFormsForceAjax'         => array(
         'hook'    => 'cleantalk_force_ajax_check',
         'setting' => 'forms__check_external',
@@ -279,6 +284,12 @@ $apbct_active_integrations = array(
         'setting' => 'forms__contact_forms_test',
         'ajax'    => true,
         'ajax_and_post' => true
+    ),
+    'ElementorProAtomicForms' => array(
+        'hook'     => 'elementor_pro/atomic_forms/spam_check',
+        'setting'  => 'forms__contact_forms_test',
+        'ajax'     => false,
+        'priority' => 20,
     ),
     'AvadaBuilderFusionForm' => array(
         'hook'    => [
