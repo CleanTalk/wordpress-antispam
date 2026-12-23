@@ -382,101 +382,92 @@ class Users extends \Cleantalk\ApbctWP\CleantalkListTable
 
         // chunks
 
-        //woo commerce orders
-        $wc_sql_chunk_count = $wc_exists ? " COUNT( DISTINCT $wc_orders_table.ID ) AS ct_orders, " : '';
-        $wc_sql_chunk_join = $wc_exists
-            ? " LEFT JOIN $wc_orders_table ON 
-                users.ID = $wc_orders_table.customer_id 
-                AND $wc_orders_table.status LIKE '%wc_completed%' "
-            : '';
-
         if (!isset($current_page)) {
             $current_page = 1;
         }
 
-        if (is_null($per_page)) { // if null - just count users
-            //limit is no limit
-            $limit_sql_chunk = '';
-            // global selector is count only
-            $selectors_sql_chunk = ' COUNT(*) as cnt ';
-            //ordering and group chunks empty
-            $group_by_chunk = '';
-            // drop wc_orders_join on count
-            $wc_sql_chunk_join = '';
-        } else { // else - get users select with limit, group and order
-            //limit
-            $limit_sql_chunk =  "LIMIT " . ($current_page - 1) * $per_page . ", " . $per_page;
+        // Select flagged users first to avoid multiplying rows of unrelated users on JOINs.
+        $spam_users_sql_chunk = "SELECT DISTINCT user_id
+                FROM $wp_usermeta_table
+                WHERE meta_key = 'ct_marked_as_spam'";
 
-            // global selector
-            $selectors_sql_chunk = ' user_login AS ct_username,
-            user_nicename AS ct_name,
-            user_email AS ct_email,
-            user_registered AS ct_signed_up,
-            users.ID AS user_id,
-            ' . $wc_sql_chunk_count . '
-            ( SELECT meta_table.meta_value 
-                    FROM ' . $wp_usermeta_table . ' as meta_table
-                        WHERE meta_table.meta_key LIKE \'' . $wp_capabilities . '\'
+        if (is_null($per_page)) { // if null - just count users
+            $the_final_query = "
+                SELECT
+                    COUNT(*) as cnt
+                FROM
+                    $wp_users AS users
+                INNER JOIN ( $spam_users_sql_chunk ) AS spam_users ON users.ID = spam_users.user_id;
+            ";
+        } else { // else - get users select with limit and order
+            $limit_sql_chunk = "LIMIT " . ($current_page - 1) * $per_page . ", " . $per_page;
+
+            //woo commerce orders
+            $wc_sql_chunk_count = $wc_exists
+                ? "( SELECT COUNT( orders_table.id )
+                        FROM $wc_orders_table AS orders_table
+                        WHERE orders_table.customer_id = users.ID
+                        AND orders_table.status LIKE '%wc_completed%'
+                    ) AS ct_orders,"
+                : '';
+
+            $the_final_query = "
+                SELECT
+                    users.user_login AS ct_username,
+                    users.user_nicename AS ct_name,
+                    users.user_email AS ct_email,
+                    users.user_registered AS ct_signed_up,
+                    users.ID AS user_id,
+                    $wc_sql_chunk_count
+                    ( SELECT meta_table.meta_value
+                        FROM $wp_usermeta_table AS meta_table
+                        WHERE meta_table.meta_key LIKE '$wp_capabilities'
                         AND meta_table.user_id = users.ID
                         LIMIT 1
-                ) AS ct_role,
-            ( SELECT COUNT( posts_table.ID ) 
-                     FROM ' . $wp_posts_table . ' as posts_table
+                    ) AS ct_role,
+                    ( SELECT COUNT( posts_table.ID )
+                        FROM $wp_posts_table AS posts_table
                         WHERE posts_table.post_author = users.ID
-                        AND posts_table.post_type = \'post\'
-                        AND posts_table.post_status = \'publish\'
-                ) AS ct_posts';
-
-            //ordering chunks
-            $group_by_chunk = ' GROUP BY users.ID ';
+                        AND posts_table.post_type = 'post'
+                        AND posts_table.post_status = 'publish'
+                    ) AS ct_posts
+                FROM
+                    $wp_users AS users
+                INNER JOIN ( $spam_users_sql_chunk ) AS spam_users ON users.ID = spam_users.user_id
+                $order_by_chunk
+                $limit_sql_chunk;
+            ";
         }
-
-        $the_final_query = "
-            SELECT 
-              $selectors_sql_chunk
-            FROM 
-                $wp_users AS users
-            $wc_sql_chunk_join
-            LEFT JOIN 
-                $wp_usermeta_table ON users.ID = $wp_usermeta_table.user_id
-            LEFT JOIN $wp_posts_table ON users.ID = $wp_posts_table.post_author
-            WHERE $wp_usermeta_table.meta_key LIKE '%ct_marked_as_spam%'
-            $group_by_chunk
-            $order_by_chunk
-            $limit_sql_chunk;
-        ";
 
         /** The final common SQL query looks LIKE
          * SELECT
-         *  user_login AS ct_username,
-         *  user_nicename AS ct_name,
-         *  user_email AS ct_email,
-         *  user_registered AS ct_signed_up,
+         *  users.user_login AS ct_username,
+         *  users.user_nicename AS ct_name,
+         *  users.user_email AS ct_email,
+         *  users.user_registered AS ct_signed_up,
          *  users.ID AS user_id,
-         *  COUNT( DISTINCT wp_wc_orders.ID ) AS ct_orders,
+         *  ( SELECT COUNT( orders_table.id )
+         *      FROM wp_wc_orders AS orders_table
+         *      WHERE orders_table.customer_id = users.ID
+         *      AND orders_table.status LIKE \'%wc_completed%\'
+         *  ) AS ct_orders,
          *  ( SELECT meta_table.meta_value
-         *      FROM wp_usermeta as meta_table
+         *      FROM wp_usermeta AS meta_table
          *      WHERE meta_table.meta_key LIKE \'wp_capabilities\'
          *      AND meta_table.user_id = users.ID
          *      LIMIT 1
          *  ) AS ct_role,
          *  ( SELECT COUNT( posts_table.ID )
-         *      FROM wp_posts as posts_table
+         *      FROM wp_posts AS posts_table
          *      WHERE posts_table.post_author = users.ID
          *      AND posts_table.post_type = \'post\'
          *      AND posts_table.post_status = \'publish\'
          *  ) AS ct_posts
          * FROM
          *  wp_users AS users
-         * LEFT JOIN wp_wc_orders ON
-         *      users.ID = wp_wc_orders.customer_id
-         *      AND wp_wc_orders.status LIKE \'%wc_completed%\'
-         * LEFT JOIN wp_usermeta ON
-         *      users.ID = wp_usermeta.user_id
-         * LEFT JOIN wp_posts ON
-         *      users.ID = wp_posts.post_author
-         * WHERE wp_usermeta.meta_key LIKE \'%ct_marked_as_spam%\'
-         * GROUP BY users.ID
+         * INNER JOIN (
+         *      SELECT DISTINCT user_id FROM wp_usermeta WHERE meta_key = \'ct_marked_as_spam\'
+         * ) AS spam_users ON users.ID = spam_users.user_id
          * ORDER BY ct_posts desc
          * LIMIT 0, 10;
          */
@@ -487,11 +478,9 @@ class Users extends \Cleantalk\ApbctWP\CleantalkListTable
          *  COUNT(*) as cnt
          * FROM
          *  wp_users AS users
-         * LEFT JOIN wp_usermeta ON
-         *      users.ID = wp_usermeta.user_id
-         * LEFT JOIN wp_posts ON
-         *      users.ID = wp_posts.post_author
-         * WHERE wp_usermeta.meta_key LIKE \'%ct_marked_as_spam%\'
+         * INNER JOIN (
+         *      SELECT DISTINCT user_id FROM wp_usermeta WHERE meta_key = \'ct_marked_as_spam\'
+         * ) AS spam_users ON users.ID = spam_users.user_id
          */
 
         $result = $wpdb->get_results($the_final_query);
