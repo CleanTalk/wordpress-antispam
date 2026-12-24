@@ -1,5 +1,7 @@
 <?php
 
+use Cleantalk\ApbctWP\API;
+use Cleantalk\ApbctWP\ApiKeyError;
 use Cleantalk\ApbctWP\CleantalkSettingsTemplates;
 
 if (!defined('WP_CLI')) {
@@ -91,28 +93,30 @@ class ApbctCli extends WP_CLI_Command // phpcs:ignore PSR1.Classes.ClassDeclarat
             }
         }
 
-        $result = json_decode($result->body, true);
-        if (!empty($result['error']) || !empty($result['error_message'])) {
+        // WP-CLI sends the request itself, so apply the wizard's response handler explicitly.
+        $result = API::checkGetApiKeyResponse($result->body);
+        $api_key = isset($result['auth_key']) && is_string($result['auth_key'])
+            ? trim($result['auth_key'], " \n\r\t\v\x00")
+            : null;
+        if ( ! empty($result['error']) && $result['error'] !== 'NO_DATA' ) {
             $this->prompt(__("API error:", 'cleantalk-spam-protect'));
-            $error = isset($result['error_message']) ? esc_html($result['error_message']) : esc_html($result['error']);
-            $this->prompt($error, true);
+            $this->prompt((new ApiKeyError($result))->getText());
             return;
-        } elseif (!isset($result['data'])) {
+        } elseif ( !$api_key || !apbct_api_key__is_correct($api_key) ) {
             $this->prompt(__("Error. Probably, automatic key getting is disabled in the CleanTalk dashboard settings. Please, get the Access Key from CleanTalk Control Panel. Exit..", 'cleantalk-spam-protect'));
+            $this->prompt('https://cleantalk.org/my/?cp_mode=antispam');
             return;
         }
 
-        if (isset($result['data']) && isset($result['data']['user_token'])) {
-            $apbct->data['user_token'] = $result['data']['user_token'];
+        if (isset($result['user_token'])) {
+            $apbct->data['user_token'] = $result['user_token'];
             $this->prompt(__('User token installed.', 'cleantalk-spam-protect'));
         }
 
-        if (isset($result['data']) && !empty($result['data']['auth_key']) && apbct_api_key__is_correct($result['data']['auth_key'])) {
-            $apbct->data['key_changed'] = trim($result['data']['auth_key'], " \n\r\t\v\x00") !== $apbct->settings['apikey'];
-            $apbct->settings['apikey'] = trim($result['data']['auth_key'], " \n\r\t\v\x00");
-            $apbct->api_key = $apbct->settings['apikey'];
-            $this->prompt(__('Api key installed: ', 'cleantalk-spam-protect') . $apbct->settings['apikey']);
-        }
+        $apbct->data['key_changed'] = $api_key !== $apbct->settings['apikey'];
+        $apbct->settings['apikey'] = $api_key;
+        $apbct->api_key = $api_key;
+        $this->prompt(__('Api key installed: ', 'cleantalk-spam-protect') . $api_key);
 
         $apbct->saveSettings();
         $apbct->saveData();
@@ -135,6 +139,7 @@ class ApbctCli extends WP_CLI_Command // phpcs:ignore PSR1.Classes.ClassDeclarat
      * @param array $args [list|set|reset]
      * @param $params
      * @psalm-suppress PossiblyUnusedMethod
+     * @throws \WP_CLI\ExitException
      */
     public function template($args, $params)
     {
@@ -148,7 +153,7 @@ class ApbctCli extends WP_CLI_Command // phpcs:ignore PSR1.Classes.ClassDeclarat
 
         if (!$key) {
             $this->prompt(__('Error. No api key found. Set up api_key first. Exit..', 'cleantalk-spam-protect'));
-            return;
+            throw new \WP_CLI\ExitException(__('Error. No api key found. Set up api_key first. Exit..', 'cleantalk-spam-protect'));
         }
 
         $data['auth_key'] = $key;
@@ -185,8 +190,8 @@ class ApbctCli extends WP_CLI_Command // phpcs:ignore PSR1.Classes.ClassDeclarat
             }
             $this->prompt(__('Success! Available templates, format is ID -> NAME:', 'cleantalk-spam-protect'));
             foreach ($result['data'] as $template) {
-                $id = isset($template['template_id']) ? $template['template_id'] : 'N/A';
-                $name = isset($template['name']) ? $template['name'] : 'N/A';
+                $id = $template['template_id'] ?? 'N/A';
+                $name = $template['name'] ?? 'N/A';
                 $this->prompt($id . ' -> ' . $name);
             }
             return;

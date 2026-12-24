@@ -140,7 +140,7 @@ class AdminNotices
             $banner_data = new BannerDataDto();
             $banner_data->type = 'get_key_error';
             $banner_data->text = __("Unable to get Access key automatically:", 'cleantalk-spam-protect');
-            $banner_data->secondary_text = end($this->apbct->errors['key_get'])['error'];
+            $banner_data->secondary_text = apbct_settings__render_key_error(end($this->apbct->errors['key_get'])['error']);
 
             $banner_data->button_url = LinkConstructor::buildCleanTalkLink('get_access_key_link', 'wordpress-anti-spam-plugin') .
                 '&platform=wordpress&email=' . urlencode(ct_get_admin_email()) .

@@ -122,7 +122,9 @@ class API extends \Cleantalk\Common\API
                     ->setData($data)
                     ->setPresets($presets)
                     ->setOptions($options);
-        if ( isset($data['method_name']) ) {
+        if ( ($data['method_name'] ?? null) === 'get_api_key' ) {
+            $request->addCallback(__CLASS__ . '::checkGetApiKeyResponse');
+        } elseif ( isset($data['method_name']) ) {
             $request->addCallback(
                 __CLASS__ . '::checkResponse',
                 [$data['method_name']]
@@ -141,6 +143,27 @@ class API extends \Cleantalk\Common\API
         self::handleConnectionReport($data, $result, $url, $http_code);
 
         return $result;
+    }
+
+    /**
+     * Preserve link metadata from get_api_key responses. Transport errors use the common handler.
+     *
+     * @param array|string $result Transport error or JSON response body.
+     * @param string|null $_url Request URL passed by the HTTP callback.
+     * @return array Successful data or an array containing an error.
+     */
+    public static function checkGetApiKeyResponse($result, $_url = null)
+    {
+        if ( is_array($result) ) {
+            return parent::checkResponse($result, $_url, 'get_api_key');
+        }
+
+        $decoded = json_decode($result, true);
+        if ( empty($decoded) ) {
+            return array('error' => 'JSON_DECODE_ERROR');
+        }
+
+        return is_array($decoded) ? ApiKeyError::normalizeResponse($decoded) : array('error' => 'NO_DATA');
     }
 
     /**

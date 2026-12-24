@@ -374,14 +374,17 @@ function apbct_admin__init()
             (empty($apbct->api_key) || $apbct->settings['apikey'] == $apbct->network_settings['apikey'])
     ) {
         $res = apbct_settings__get_key_auto(true);
+        $api_key = $res instanceof \Cleantalk\ApbctWP\ApiKeyAutoResult && $res->isSuccess()
+                ? $res->getApiKey()
+                : null;
         // The API does not return user_token anymore, the key alone is enough to validate it
-        if ( ! empty($res['auth_key']) ) {
+        if ($api_key !== null) {
             // The validator checks the key format against $apbct->api_key, so it must be set beforehand
-            $apbct->api_key = trim($res['auth_key'], " \n\r\t\v\x00");
+            $apbct->api_key = trim($api_key, " \n\r\t\v\x00");
             $settings       = apbct_settings__validate(array(
-                'apikey' => $res['auth_key'],
+                'apikey' => $api_key,
             ));
-            $apbct->api_key = isset($settings['apikey']) ? $settings['apikey'] : null;
+            $apbct->api_key = $settings['apikey'] ?? null;
             $apbct->save('settings');
             if ( $apbct->api_key ) {
                 ct_account_status_check($apbct->api_key, false);
