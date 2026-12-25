@@ -3,7 +3,6 @@
 namespace Cleantalk\Antispam\Integrations;
 
 use Cleantalk\ApbctWP\Variables\Post;
-use Cleantalk\Common\TT;
 
 class ElementorPro extends IntegrationBase
 {
@@ -47,18 +46,23 @@ class ElementorPro extends IntegrationBase
         //Doboard 6583 - skip this to avoid repeats
         unset($message['referer_title']);
 
-        $form_data = TT::toArray(
-            Post::getInstance()->getAndSanitize($input_array['form_fields'] ?? array())
-        );
+        // Use the filtered input so that Field Name Exclusions also apply to the nickname.
+        $form_data = isset($input_array['form_fields']) && is_array($input_array['form_fields'])
+            ? $input_array['form_fields']
+            : array();
         if ( $form_data ) {
             if ( ! $sender_nickname ) {
-                $sender_nickname = !empty($form_data['name']) ? $form_data['name'] : '';
+                $sender_nickname = isset($form_data['name']) && is_string($form_data['name'])
+                    ? sanitize_text_field($form_data['name'])
+                    : '';
                 if ( !$sender_nickname ) {
                     $re = '/[fF]irst_[nN]ame|[lL]ast_[nN]ame/m';
                     preg_match_all($re, implode(' ', array_keys($form_data)), $matches, PREG_SET_ORDER, 0);
                     if ( !empty($matches) ) {
                         foreach ( $matches as $match ) {
-                            $sender_nickname .= isset($match[0]) && isset($form_data[$match[0]]) ? $form_data[$match[0]] . ' ' : '';
+                            if ( isset($match[0], $form_data[$match[0]]) && is_string($form_data[$match[0]]) ) {
+                                $sender_nickname .= sanitize_text_field($form_data[$match[0]]) . ' ';
+                            }
                         }
                         $sender_nickname = trim($sender_nickname, " \n\r\t\v\x00");
                     }
