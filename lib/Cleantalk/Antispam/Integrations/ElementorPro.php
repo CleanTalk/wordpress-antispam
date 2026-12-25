@@ -47,7 +47,9 @@ class ElementorPro extends IntegrationBase
         //Doboard 6583 - skip this to avoid repeats
         unset($message['referer_title']);
 
-        $form_data = TT::toArray(Post::get('form_fields'));
+        $form_data = TT::toArray(
+            Post::getInstance()->getAndSanitize($input_array['form_fields'] ?? array())
+        );
         if ( $form_data ) {
             if ( ! $sender_nickname ) {
                 $sender_nickname = !empty($form_data['name']) ? $form_data['name'] : '';
