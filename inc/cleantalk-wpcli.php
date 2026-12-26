@@ -153,7 +153,7 @@ class ApbctCli extends WP_CLI_Command // phpcs:ignore PSR1.Classes.ClassDeclarat
 
         if (!$key) {
             $this->prompt(__('Error. No api key found. Set up api_key first. Exit..', 'cleantalk-spam-protect'));
-            throw new \WP_CLI\ExitException(__('Error. No api key found. Set up api_key first. Exit..', 'cleantalk-spam-protect'));
+            return;
         }
 
         $data['auth_key'] = $key;
