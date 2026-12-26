@@ -1,9 +1,11 @@
 import {sendAjaxRequestJson} from './Ajax';
 
 /**
- * @param {string} email
- * @param {number|string} timezone
- * @return {Promise<{success: boolean, msg?: string, getTemplates?: string}>}
+ * Request an access key for the signup wizard.
+ *
+ * @param {string} email Administrator email submitted with the request.
+ * @param {number|string} timezone Administrator's timezone offset.
+ * @return {Promise<{success: boolean, msg?: string, error_link?: {url: ?string, text: ?string}, getTemplates?: string}>} Request status and optional error or template details.
  */
 export async function getKeyAuto(email, timezone) {
     return sendAjaxRequestJson({

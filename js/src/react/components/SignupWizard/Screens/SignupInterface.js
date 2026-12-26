@@ -58,7 +58,7 @@ export default function SignupInterface({
                 }
                 handleShowConnectingInterface();
             } else {
-                setError(result.msg);
+                setError(result.error_link ? {message: result.msg, link: result.error_link} : result.msg);
             }
         } catch (submitError) {
             setError(submitError.message || __('Request failed. Please try again.', 'cleantalk-spam-protect'));

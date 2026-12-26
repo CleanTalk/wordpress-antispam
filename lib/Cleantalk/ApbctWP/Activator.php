@@ -193,7 +193,7 @@ class Activator
         $is_get_api_key = apply_filters('apbct_is_get_api_key', false);
         if ( $is_get_api_key ) {
             $get_key = apbct_settings__get_key_auto(true);
-            if ( empty($get_key['error']) ) {
+            if ($get_key && $get_key->isSuccess() ) {
                 $apbct->data['key_changed'] = true;
                 $apbct->save('data');
             }

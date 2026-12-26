@@ -1,4 +1,5 @@
 import React from 'react';
+import ApiKeyError from './ApiKeyError';
 
 const {__} = wp.i18n;
 
@@ -26,7 +27,7 @@ export default function ErrorInterface({error, handleBackToSignup}) {
                 </div>
                 <div className={'apbct-signup-wizard-card-inner'}>
                     <p className={'apbct-signup-wizard-title'}>
-                        {error}
+                        <ApiKeyError error={error} />
                     </p>
                     <div className={'apbct-signup-wizard-error-links'}>
                         <a target="_blank" href={supportLink} rel="noreferrer">

@@ -3,6 +3,9 @@
 use Cleantalk\ApbctWP\AdjustToEnvironmentModule\AdjustToEnvironmentHandler;
 use Cleantalk\ApbctWP\AdjustToEnvironmentModule\AdjustToEnvironmentSettings;
 use Cleantalk\ApbctWP\AJAXService;
+use Cleantalk\ApbctWP\ApiKeyAutoResult;
+use Cleantalk\ApbctWP\ApiKeyAutoService;
+use Cleantalk\ApbctWP\ApiKeyError;
 use Cleantalk\ApbctWP\BotDetectorService;
 use Cleantalk\ApbctWP\Constant;
 use Cleantalk\ApbctWP\ContactsEncoder\ContactsEncoder;
@@ -1930,7 +1933,10 @@ function apbct_settings__error__output($return = false)
                     default:
                         $icon = '<span class="dashicons dashicons-hammer" style="color: red;"></span>';
                 }
-                $out .= '<h4>' . $icon . ' ' . apbct_render_links_to_tag($value) . '</h4>';
+                $message = $key === 'key_get'
+                    ? apbct_settings__render_key_error($value)
+                    : apbct_render_links_to_tag($value);
+                $out .= '<h4>' . $icon . ' ' . $message . '</h4>';
             }
 
             $link_to_support = 'https://wordpress.org/support/plugin/cleantalk-spam-protect';
@@ -2980,6 +2986,30 @@ function apbct_settings__format_ajax_error($message)
 }
 
 /**
+ * Render a saved access key error, linking only a validated URL on the final line.
+ *
+ * @param string $message Saved plain-text error, optionally prefixed for the notice.
+ * @return string Escaped message with an optional anchor.
+ */
+function apbct_settings__render_key_error($message)
+{
+    // The saved URL is on its own line so punctuation in the message cannot change it.
+    if ( preg_match('~\n(https://([a-z0-9.-]+)(/[^\s]*))$~iD', $message, $matches) ) {
+        $domain = $matches[2] ?? '';
+        $path = $matches[3] ?? '';
+        $full_url = $matches[0] ?? '';
+        $url = $domain && $path && $full_url ? ApiKeyError::buildLinkUrl($domain, $path) : null;
+        if ( $url !== null ) {
+            $msg = esc_html(substr($message, 0, (strlen($full_url) * -1)));
+            $href = LinkConstructor::buildSimpleHref(esc_url($url), $url);
+            return $msg . ' ' . $href;
+        }
+    }
+
+    return esc_html($message);
+}
+
+/**
  * @param bool $direct_call
  * @param string $apikey
  *
@@ -3038,19 +3068,20 @@ function apbct_settings__save_key($apikey = '', $direct_call = false)
 }
 
 /**
- * @param bool $direct_call
+ * Get key auto wrapper for direct calls and AJAX calls.
  *
- * @return array|bool|false[]|mixed|string|string[]|void
+ * @param bool $direct_call Whether to return the result instead of sending an AJAX response.
+ * @return ApiKeyAutoResult|void Result object for direct calls; AJAX calls die a JSON response.
+ * @psalm-return ($direct_call is true ? ApiKeyAutoResult : void)
  * @psalm-suppress RedundantCondition
  */
 function apbct_settings__get_key_auto($direct_call = false)
 {
-    if ( ! $direct_call ) {
+    if ( ! $direct_call ) { // obligatory check first
         AJAXService::checkAdminNonce();
     }
 
-    global $apbct;
-
+    // Comply user permissions or formatted die
     if (!current_user_can('activate_plugins')) {
         apbct_settings__ajax_json_response(
             apbct_settings__format_ajax_error(
@@ -3059,116 +3090,59 @@ function apbct_settings__get_key_auto($direct_call = false)
         );
     }
 
-    $website        = parse_url(get_option('home'), PHP_URL_HOST) . parse_url(get_option('home'), PHP_URL_PATH);
-    $platform       = 'wordpress';
-    $user_ip        = Helper::ipGet('real', false);
-    $timezone       = filter_input(INPUT_POST, 'ct_admin_timezone');
-    $language       = Server::get('HTTP_ACCEPT_LANGUAGE');
-    $wpms           = APBCT_WPMS && defined('SUBDOMAIN_INSTALL') && ! SUBDOMAIN_INSTALL ? true : false;
-    $white_label    = $apbct->network_settings['multisite__white_label'] ? true : false;
-    $hoster_api_key = $apbct->network_settings['multisite__hoster_api_key'];
-    $admin_email    = ! $direct_call && Post::getString('email')
+    global $apbct;
+
+    //prepare params
+    $admin_email = ! $direct_call && Post::getString('email')
         ? Post::getString('email')
         : ct_get_admin_email();
+    $lead_source = apbct_settings__is_wizard_ajax_request()
+            ? 'apbct_wizard_auto'
+            : '';
 
-    /**
-     * Filters the email to get Access key
-     *
-     * @param string email to get Access key
-     */
-    $filtered_admin_email = apply_filters('apbct_get_api_key_email', $admin_email);
-    $filtered_admin_email = filter_var($filtered_admin_email, FILTER_VALIDATE_EMAIL)
-        ? $filtered_admin_email
-        : $admin_email;
-
-    $language = is_string($language) ? $language : null;
-
-    $lead_source = apbct_settings__is_wizard_ajax_request() ? 'apbct_wizard_auto' : '';
-
-    $result = \Cleantalk\ApbctWP\API::methodGetApiKey(
-        'antispam',
-        $filtered_admin_email,
-        $website,
-        $platform,
-        $timezone,
-        $language,
-        $user_ip,
-        $wpms,
-        $white_label,
-        $hoster_api_key,
-        $filtered_admin_email !== $admin_email,
-        $lead_source
-    );
-
-    if ( ! empty($result['error']) ) {
-        $error_message = isset($result['error_message'])
-            ? esc_html($result['error_message'])
-            : esc_html($result['error']);
-
-        $apbct->errorAdd(
-            'key_get',
-            $result['error']
-            . ($apbct->white_label
-                ? ' <button name="submit" type="button" id="apbct_button__get_key_auto" class="cleantalk_link cleantalk_link-manual" value="get_key_auto">'
-                : ''
-            )
-        );
-        $apbct->saveErrors();
-        $out = apbct_settings__format_ajax_error($error_message);
-    } elseif (isset($result['error_no']) && $result['error_no'] == '403') {
-        $out = apbct_settings__format_ajax_error(
-            isset($result['error_message'])
-                ? esc_html($result['error_message'])
-                : esc_html('Our service is not available in your region.')
-        );
-    } elseif ( ! isset($result['auth_key']) ) {
-        $msg = sprintf(
-            __('Please, get the Access Key from CleanTalk Control Panel %s and insert it in the Access Key field', 'cleantalk-spam-protect'),
-            'https://cleantalk.org/my/?cp_mode=antispam'
-        );
-        $apbct->errorAdd('key_get', $msg);
-        $apbct->saveErrors();
-        $out = apbct_settings__format_ajax_error($msg);
-    } else {
-        if ( isset($result['user_token']) ) {
-            $apbct->data['user_token'] = $result['user_token'];
-        }
-
-        if ( ! empty($result['auth_key']) && apbct_api_key__is_correct($result['auth_key']) ) {
-            $apbct->data['key_changed'] = trim($result['auth_key'], " \n\r\t\v\x00") !== $apbct->settings['apikey'];
-            $apbct->settings['apikey'] = trim($result['auth_key'], " \n\r\t\v\x00");
-        }
-
-        $templates = '';
-        if ( ! $direct_call && isset($result['auth_key']) ) {
-            $templates = \Cleantalk\ApbctWP\CleantalkSettingsTemplates::getOptionsTemplate($result['auth_key']);
-        }
-
-        if ( ! empty($templates) && isset($result['auth_key']) ) {
-            $templatesObj = new \Cleantalk\ApbctWP\CleantalkSettingsTemplates($result['auth_key']);
-            $out          = array(
-                'success'      => true,
-                'getTemplates' => $templatesObj->getHtmlContent(true),
-            );
-        } elseif ( apbct_settings__is_wizard_ajax_request() ) {
-            $out = array(
-                'success' => true,
-            );
-        } else {
-            $out = array(
-                'success' => true,
-                'reload'  => true,
-            );
-        }
-    }
-
-    $apbct->saveSettings();
-    $apbct->saveData();
+    //prepare service and run
+    $service_get_key = new ApiKeyAutoService($apbct);
+    $result = $service_get_key->run($admin_email, $lead_source);
 
     if ( $direct_call ) {
+        // return the result for direct calls
         return $result;
     }
 
+    /**
+     * AJAX call handle
+     */
+
+    $key_error = $result->getError();
+
+    // Handle error if any
+    if ( $key_error !== null ) {
+        $error_text = $key_error->getText();
+        $out = apbct_settings__is_wizard_ajax_request()
+            // wizard wait for a JSON response with a message and an optional link to the frontend details
+            ? array(
+                'success'    => false,
+                'msg'        => $key_error->error_message,
+                'error_link' => $key_error->getFrontendDetails(),
+            )
+            // settings page expects a JSON response with an error message
+            : apbct_settings__format_ajax_error(esc_html($error_text));
+    } else {
+        //no error, get templates from the service and return them to the wizard or another AJAX client
+        $api_key = $result->getApiKey();
+        $templates = \Cleantalk\ApbctWP\CleantalkSettingsTemplates::getOptionsTemplate($api_key);
+        $out = array('success' => true);
+        if ( ! empty($templates) ) {
+            //wizard like
+            $templatesObj = new \Cleantalk\ApbctWP\CleantalkSettingsTemplates($api_key);
+            $out['getTemplates'] = $templatesObj->getHtmlContent(true);
+        } elseif ( !apbct_settings__is_wizard_ajax_request() ) {
+            // legacy settings page like
+            $out['reload'] = true;
+        }
+    }
+
+    //final AJAX response
     apbct_settings__ajax_json_response($out);
 }
 

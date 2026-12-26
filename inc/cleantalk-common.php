@@ -1283,9 +1283,9 @@ function ct_checks_on_cleantalk_errors(CleantalkRequest $ct_request, CleantalkRe
 }
 
 /**
- * Does ey has correct symbols? Checks against regexp ^[a-z\d]{3,30}$
+ * Does key has correct symbols? Checks against regexp ^[a-z\d]{3,30}$
  *
- * @param string api_key
+ * @param string|null $api_key
  *
  * @return bool
  */
@@ -1294,7 +1294,7 @@ function apbct_api_key__is_correct($api_key = null)
     global $apbct;
     $api_key = $api_key !== null ? $api_key : $apbct->api_key;
 
-    return $api_key && preg_match('/^[a-z\d]{3,30}$/', $api_key) ? true : false;
+    return $api_key && preg_match('/^[a-z\d]{3,30}$/', $api_key);
 }
 
 function apbct__is_hosting_license()
