@@ -408,7 +408,7 @@ function skip_for_ct_contact_form_validate()
         '37' => (isset($_POST['hash'], $_POST['device_unique_id'], $_POST['device_name'])),
         //Mobile Assistant Connector fix
         '38' => apbct_is_gravity_forms_submission(),
-        '40' => (isset($_POST['ccf_form']) && intval($_POST['ccf_form']) == 1),
+        '40' => \Cleantalk\Antispam\Integrations\CustomContactForms::isOwnSubmissionRequest(),
         '41' => (isset($_POST['contact_tags']) && strpos($_POST['contact_tags'], 'MBR:') !== false),
         '42' => (apbct_is_in_uri('bizuno.php') && ! empty($_POST['bizPass'])),
         '44' => isset($_POST['slm_action'], $_POST['license_key'], $_POST['secret_key'], $_POST['registered_domain']),

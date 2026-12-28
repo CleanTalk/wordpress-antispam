@@ -49,12 +49,18 @@ function apbct_print_public_scripts()
 }
 
 /**
- * Function to set validate function for CCF form
+ * Legacy integration for CCF < 7.11.0: set validate function for CCF form.
+ * CCF 7.11.0+ is checked once per submission by \Cleantalk\Antispam\Integrations\CustomContactForms
+ * via `ccf_pre_submission_errors`, so the native field validator is kept untouched there.
  * Input - Consistently each form field
  * Returns - String. Validate function
  */
 function ct_ccf($_callback, $_value, $_field_id, $_type)
 {
+    if ( \Cleantalk\Antispam\Integrations\CustomContactForms::isPreSubmissionHookSupported() ) {
+        return $_callback;
+    }
+
     return 'ct_validate_ccf_submission';
 }
 

@@ -554,6 +554,12 @@ $apbct_active_integrations = array(
         'ajax'    => true,
         'ajax_and_post' => true
     ),
+    // CCF 7.11.0+. Older versions are handled by the legacy ccf_field_validator hook (ct_ccf()).
+    'CustomContactForms' => array(
+        'hook'    => 'ccf_pre_submission_errors',
+        'setting' => 'forms__contact_forms_test',
+        'ajax'    => false
+    ),
 );
 
 add_action('plugins_loaded', function () use ($apbct_active_integrations) {
