@@ -4,6 +4,7 @@
  * AJAX functions
  */
 
+use Cleantalk\Antispam\Integrations;
 use Cleantalk\ApbctWP\Variables\Cookie;
 use Cleantalk\ApbctWP\Variables\Get;
 use Cleantalk\ApbctWP\Variables\Post;
@@ -243,6 +244,12 @@ function ct_ajax_hook($message_obj = null)
 
     // Get current_user and set it globally
     apbct_wp_set_current_user($current_user instanceof WP_User ? $current_user : apbct_wp_get_current_user());
+
+    $integration_skip_reason = Integrations::getGeneralContactFormsSkipReason();
+    if ( $integration_skip_reason ) {
+        do_action('apbct_skipped_request', __FILE__ . ' -> ' . __FUNCTION__ . '():' . $integration_skip_reason, $_POST);
+        return false;
+    }
 
     if ( apbct_is_skip_request(true, $message_obj) ) {
         do_action(

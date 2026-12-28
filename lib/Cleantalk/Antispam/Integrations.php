@@ -12,6 +12,13 @@ class Integrations
     private $integrations;
 
     /**
+     * Names of the integrations whose hooks are registered on the current request.
+     *
+     * @var string[]
+     */
+    private static $registered = array();
+
+    /**
      * Integrations constructor.
      *
      * @param array $integrations
@@ -20,6 +27,7 @@ class Integrations
     public function __construct($integrations, $apbct_settings)
     {
         $this->integrations = $integrations;
+        self::$registered = array();
 
         foreach ($this->integrations as $integration_name => $integration_info) {
             // If ajax and hook data are not specified in the integration, then we handle this case.
@@ -30,17 +38,11 @@ class Integrations
                 $integration_info['hook'] = null;
             }
 
-            //validate apbct settings required to run integration
-            $integration_settings = $integration_info['setting'] ?: array();
-            if ( is_scalar($integration_settings) ) {
-                $integration_settings = array($integration_settings);
+            if ( ! self::isEnabled($integration_info, $apbct_settings) ) {
+                continue;
             }
-            foreach ($integration_settings as $setting) {
-                //if any option is disabled, skip integration run
-                if ( empty($apbct_settings[$setting]) ) {
-                    continue(2);
-                }
-            }
+
+            self::$registered[] = $integration_name;
 
             // Bind integration name explicitly: several integrations can share the same hook
             // (init, wp_loaded, ...), and getCurrentIntegrationTriggered() would always
@@ -251,6 +253,50 @@ class Integrations
             }
         }
         return true;
+    }
+
+    /**
+     * Every apbct setting required by the integration is enabled.
+     *
+     * @param array $integration_info
+     * @param array $apbct_settings
+     * @return bool
+     */
+    private static function isEnabled($integration_info, $apbct_settings)
+    {
+        $integration_settings = ! empty($integration_info['setting']) ? $integration_info['setting'] : array();
+        if ( is_scalar($integration_settings) ) {
+            $integration_settings = array($integration_settings);
+        }
+        foreach ( $integration_settings as $setting ) {
+            if ( empty($apbct_settings[$setting]) ) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Ask every integration registered on this request whether it checks the request itself,
+     * so the General Contact Form check has to skip it.
+     *
+     * @return string|false Reason to skip, false if no integration claims the request
+     */
+    public static function getGeneralContactFormsSkipReason()
+    {
+        foreach ( self::$registered as $integration_name ) {
+            $class = '\\Cleantalk\\Antispam\\Integrations\\' . $integration_name;
+            if ( ! class_exists($class) || ! is_subclass_of($class, IntegrationBase::class) ) {
+                continue;
+            }
+
+            if ( $class::skipsGeneralContactForms() === true ) {
+                return $integration_name . ' - has the direct integration';
+            }
+        }
+
+        return false;
     }
 
     private function getCurrentIntegrationTriggered($hook)

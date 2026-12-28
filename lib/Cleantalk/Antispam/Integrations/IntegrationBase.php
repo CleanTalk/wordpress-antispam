@@ -12,6 +12,23 @@ abstract class IntegrationBase
     public $visible_fields_data;
 
     /**
+     * Whether the General Contact Form check must skip the current request because this integration checks it.
+     *
+     * Called statically by Integrations::getGeneralContactFormsSkipReason() before GCF runs, only when
+     * the integration is enabled in settings, and without constructing the object. Keep it cheap and
+     * free of side effects: no die, no check_ajax_referer, no output.
+     * Match the request exactly: the plugin is active, the POST data identifies this very form,
+     * a nonce or a token is valid. Do not rely on GET action.
+     *
+     * @return bool
+     * @psalm-suppress PossiblyUnusedMethod
+     */
+    public static function skipsGeneralContactForms()
+    {
+        return false;
+    }
+
+    /**
      * Legacy old way to collect data.
      * @param $argument
      * @return mixed
