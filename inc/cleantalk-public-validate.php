@@ -1,5 +1,6 @@
 <?php
 
+use Cleantalk\Antispam\Integrations;
 use Cleantalk\ApbctWP\Sanitize;
 use Cleantalk\ApbctWP\Variables\Get;
 use Cleantalk\ApbctWP\Variables\Post;
@@ -17,6 +18,12 @@ if ( ! defined('ABSPATH') ) {
 function ct_contact_form_validate()
 {
     global $apbct, $ct_comment;
+
+    $integration_skip_reason = Integrations::getGeneralContactFormsSkipReason();
+    if ( $integration_skip_reason ) {
+        do_action('apbct_skipped_request', __FILE__ . ' -> ' . __FUNCTION__ . '():' . $integration_skip_reason, $_POST);
+        return null;
+    }
 
     $do_skip = skip_for_ct_contact_form_validate();
     if ( $do_skip ) {
