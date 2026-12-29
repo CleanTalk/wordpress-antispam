@@ -96,9 +96,14 @@ class AltSessions
         global $wpdb;
 
         $session_id = self::getID();
+        $encoded_value = self::encodeValues($cookies_array);
+        if ( $encoded_value === false ) {
+            return false;
+        }
+
         $data = array(
             'id' => $session_id,
-            'value' => serialize($cookies_array),
+            'value' => $encoded_value,
         );
 
         $result = $wpdb->query($wpdb->prepare(
@@ -138,25 +143,58 @@ class AltSessions
             )
         );
 
-        if ( $session_value ) {
-            try {
-                $session_value = @unserialize($session_value);
-                if ($session_value === false) {
-                    $session_value = array();
-                }
-            } catch (\Exception $e) {
-                $session_value = array();
-            }
-        }
-
-        if ( ! is_array($session_value) ) {
-            $session_value = array();
-        }
+        $session_value = self::decodeValues($session_value);
 
         self::$values_cache = $session_value;
         self::$values_cache_id = $session_id;
 
         return $session_value;
+    }
+
+    /**
+     * Unicode is escaped on purpose: the stored string stays ASCII-only,
+     * so it survives any column charset (latin1, utf8mb3) without changes.
+     *
+     * @param array $values
+     *
+     * @return string|false
+     */
+    private static function encodeValues($values)
+    {
+        return wp_json_encode(is_array($values) ? $values : array(), JSON_UNESCAPED_SLASHES);
+    }
+
+    /**
+     * Reads both the JSON format and the legacy PHP-serialized format (stored by versions before the JSON switch).
+     *
+     * @param mixed $raw_value
+     *
+     * @return array
+     */
+    private static function decodeValues($raw_value)
+    {
+        if ( ! is_string($raw_value) || $raw_value === '' ) {
+            return array();
+        }
+
+        if ( $raw_value[0] === '{' || $raw_value[0] === '[' ) {
+            $values = json_decode($raw_value, true);
+        } else {
+            try {
+                $values = @unserialize($raw_value, array('allowed_classes' => false));
+            } catch (\Throwable $e) {
+                $values = array();
+            }
+        }
+
+        if ( ! is_array($values) ) {
+            return array();
+        }
+
+        // Session values are always scalars, drop anything else (e.g. __PHP_Incomplete_Class)
+        return array_filter($values, static function ($value) {
+            return is_scalar($value) || $value === null;
+        });
     }
 
     /**
