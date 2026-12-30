@@ -2679,11 +2679,52 @@ function apbct_js_keys__set_input_value(result, data, params, obj) {
 }
 
 let apbctLocalStorage = {
+    // Fallback storage if localStorage is not available
+    memory: {},
+    getItem: function(key) {
+        try {
+            const value = localStorage.getItem(key);
+            if ( value !== null ) {
+                return value;
+            }
+        } catch (e) {}
+        return Object.prototype.hasOwnProperty.call(apbctLocalStorage.memory, key) ?
+            apbctLocalStorage.memory[key] :
+            null;
+    },
+    setItem: function(key, value) {
+        try {
+            localStorage.setItem(key, value);
+            delete apbctLocalStorage.memory[key];
+        } catch (e) {
+            apbctLocalStorage.memory[key] = String(value);
+        }
+    },
+    removeItem: function(key) {
+        try {
+            localStorage.removeItem(key);
+        } catch (e) {}
+        delete apbctLocalStorage.memory[key];
+    },
+    keys: function() {
+        let keys = [];
+        try {
+            for (let i = 0; i < localStorage.length; i++) {
+                keys.push(localStorage.key(i));
+            }
+        } catch (e) {}
+        Object.keys(apbctLocalStorage.memory).forEach(function(key) {
+            if (keys.indexOf(key) === -1) {
+                keys.push(key);
+            }
+        });
+        return keys;
+    },
     get: function(key, property) {
         if ( typeof property === 'undefined' ) {
             property = 'value';
         }
-        const storageValue = localStorage.getItem(key);
+        const storageValue = apbctLocalStorage.getItem(key);
         if ( storageValue !== null ) {
             try {
                 const json = JSON.parse(storageValue);
@@ -2709,9 +2750,9 @@ let apbctLocalStorage = {
     set: function(key, value, isJson = true) {
         if (isJson) {
             let objToSave = {'value': JSON.stringify(value), 'timestamp': Math.floor(new Date().getTime() / 1000)};
-            localStorage.setItem(key, JSON.stringify(objToSave));
+            apbctLocalStorage.setItem(key, JSON.stringify(objToSave));
         } else {
-            localStorage.setItem(key, value);
+            apbctLocalStorage.setItem(key, value);
         }
     },
     isAlive: function(key, maxLifetime) {
@@ -2722,19 +2763,18 @@ let apbctLocalStorage = {
         return keyTimestamp + maxLifetime > Math.floor(new Date().getTime() / 1000);
     },
     isSet: function(key) {
-        return localStorage.getItem(key) !== null;
+        return apbctLocalStorage.getItem(key) !== null;
     },
     delete: function(key) {
-        localStorage.removeItem(key);
+        apbctLocalStorage.removeItem(key);
     },
     getCleanTalkData: function() {
         let data = {};
-        for (let i=0; i<localStorage.length; i++) {
-            let key = localStorage.key(i);
-            if (key.indexOf('ct_') !==-1 || key.indexOf('apbct_') !==-1) {
+        apbctLocalStorage.keys().forEach(function(key) {
+            if (key.indexOf('ct_') === 0 || key.indexOf('apbct_') === 0) {
                 data[key.toString()] = apbctLocalStorage.get(key);
             }
-        }
+        });
         return data;
     },
 
@@ -2774,7 +2814,7 @@ let apbctSessionStorage = {
         let data = {};
         for (let i=0; i<sessionStorage.length; i++) {
             let key = sessionStorage.key(i);
-            if (key.indexOf('ct_') !==-1 || key.indexOf('apbct_') !==-1) {
+            if (key.indexOf('ct_') === 0 || key.indexOf('apbct_') === 0) {
                 data[key.toString()] = apbctSessionStorage.get(key);
             }
         }
@@ -2786,17 +2826,28 @@ let apbctSessionStorage = {
  * @return {string}
  */
 function getNoCookieData() { // eslint-disable-line no-unused-vars
+    // Max length of the JSON data transferred via the hidden field
+    const maxLength = 8192;
     let noCookieDataLocal = apbctLocalStorage.getCleanTalkData();
     let noCookieDataSession = apbctSessionStorage.getCleanTalkData();
-    let noCookieData = {...noCookieDataLocal, ...noCookieDataSession};
+    let noCookieDataAll = {...noCookieDataLocal, ...noCookieDataSession};
 
     // Bot detector browser state is transferred with the hidden field on the NoCookie mode
     if (typeof apbctGetBrowserStatePair === 'function') {
         const browserState = apbctGetBrowserStatePair();
         if (browserState) {
-            noCookieData[browserState.key] = browserState.value;
+            noCookieDataAll[browserState.key] = browserState.value;
         }
     }
+
+    // Entries that do not fit the size limit are skipped
+    let noCookieData = {};
+    Object.keys(noCookieDataAll).forEach(function(key) {
+        noCookieData[key] = noCookieDataAll[key];
+        if (JSON.stringify(noCookieData).length > maxLength) {
+            delete noCookieData[key];
+        }
+    });
 
     noCookieData = JSON.stringify(noCookieData);
 
@@ -5995,6 +6046,18 @@ async function apbct_ready() {
     if (typeof ctPublic.ct_checkjs_key !== 'undefined' && ctPublic.ct_checkjs_key !== null) {
         apbctLocalStorage.set('ct_checkjs', ctPublic.ct_checkjs_key, true);
         ctSetCookie('ct_checkjs', ctPublic.ct_checkjs_key);
+    }
+
+    // Restore the ct_checkjs cookie before the form submit if it is missing
+    if (ctPublicFunctions.data__cookies_type === 'native') {
+        document.addEventListener('submit', function() {
+            if (!ctGetCookie(ctPublicFunctions.cookiePrefix + 'ct_checkjs')) {
+                const checkjsKey = apbctLocalStorage.get('ct_checkjs') || ctPublic.ct_checkjs_key;
+                if (checkjsKey) {
+                    ctSetCookie('ct_checkjs', checkjsKey);
+                }
+            }
+        }, true);
     }
 
     new ApbctShowForbidden().prepareBlockForAjaxForms();
