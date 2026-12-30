@@ -847,22 +847,22 @@ function ct_get_checkjs_value()
 {
     global $apbct;
 
-    // Use static JS keys
-    if ( $apbct->settings['data__use_static_js_key'] == 1 ) {
-        $key = hash('sha256', $apbct->api_key . ct_get_admin_email() . $apbct->salt);
-        // Auto detecting. Detected.
-    } elseif (
+    // Auto detecting. The key type is fixed in the site data once the cache is detected and is reset only explicitly.
+    if (
         $apbct->settings['data__use_static_js_key'] == -1 &&
-        (apbct_is_cache_plugins_exists() ||
-         (apbct_is_post() && isset($apbct->data['cache_detected']) && $apbct->data['cache_detected'] == 1)
-        )
+        empty($apbct->data['cache_detected']) &&
+        apbct_is_cache_plugins_exists()
     ) {
-        $key = hash('sha256', $apbct->api_key . ct_get_admin_email() . $apbct->salt);
-        if ( apbct_is_cache_plugins_exists() ) {
-            $apbct->data['cache_detected'] = 1;
-        }
-
+        $apbct->data['cache_detected'] = 1;
         $apbct->saveData();
+    }
+
+    // Use static JS keys
+    if (
+        $apbct->settings['data__use_static_js_key'] == 1 ||
+        ($apbct->settings['data__use_static_js_key'] == -1 && ! empty($apbct->data['cache_detected']))
+    ) {
+        $key = apbct_get_static_js_key();
         // Using dynamic JS keys
     } else {
         $keys          = $apbct->data['js_keys'];
@@ -900,12 +900,22 @@ function ct_get_checkjs_value()
             // $apbct->saveData();
         }
 
-        $apbct->data['cache_detected'] = 0;
-
         $apbct->saveData();
     }
 
     return $key;
+}
+
+/**
+ * Get static JS key
+ *
+ * @return string
+ */
+function apbct_get_static_js_key()
+{
+    global $apbct;
+
+    return hash('sha256', $apbct->api_key . ct_get_admin_email() . $apbct->salt);
 }
 
 function apbct_is_cache_plugins_exists($return_names = false)

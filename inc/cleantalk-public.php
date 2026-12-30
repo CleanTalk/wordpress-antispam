@@ -1029,17 +1029,9 @@ function apbct_js_test($check_js_value = '', $is_cookie = false)
             ? Cookie::get('ct_checkjs')
             : trim($check_js_value, " \n\r\t\v\x00");
 
-        // Check static key
-        if (
-            $apbct->settings['data__use_static_js_key'] == 1 ||
-            ($apbct->settings['data__use_static_js_key'] == -1 &&
-             (apbct_is_cache_plugins_exists() ||
-              (apbct_is_post() && isset($apbct->data['cache_detected']) && $apbct->data['cache_detected'] == 1)
-             )
-            )
-        ) {
-            $out = ct_get_checkjs_value() === $js_key ? 1 : 0;
-            // Random key check
+        // Both key types are accepted: the static key first, then the dynamic ones
+        if ( apbct_get_static_js_key() === $js_key ) {
+            $out = 1;
         } else {
             $out = isset($apbct->js_keys[ $js_key ]) ? 1 : 0;
         }
