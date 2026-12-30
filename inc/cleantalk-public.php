@@ -1033,7 +1033,7 @@ function apbct_js_test($check_js_value = '', $is_cookie = false)
         if ( apbct_get_static_js_key() === $js_key ) {
             $out = 1;
         } else {
-            $out = isset($apbct->js_keys[ $js_key ]) ? 1 : 0;
+            $out = apbct_is_daily_js_key_valid($js_key) ? 1 : 0;
         }
     }
 

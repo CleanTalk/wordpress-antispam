@@ -865,45 +865,49 @@ function ct_get_checkjs_value()
         $key = apbct_get_static_js_key();
         // Using dynamic JS keys
     } else {
-        $keys          = $apbct->data['js_keys'];
-        $keys_checksum = md5(json_encode($keys));
-
-        $key             = null;
-        $latest_key_time = 0;
-
-        foreach ( $keys as $k => $t ) {
-            if (!is_object($t)) {
-                // Removing key if it's to old
-                if ( time() - $t > $apbct->data['js_keys_store_days'] * 86400 * 7 ) {
-                    unset($keys[$k]);
-                    continue;
-                }
-
-                if ( $t > $latest_key_time ) {
-                    $latest_key_time = $t;
-                    $key             = $k;
-                }
-            } else {
-                $keys = array();
-            }
-        }
-
-        // Set new key if the latest key is too old
-        if ( time() - $latest_key_time > $apbct->data['js_key_lifetime'] ) {
-            $key        = rand();
-            $keys[$key] = time();
-        }
-
-        // Save keys if they were changed
-        if ( md5(json_encode($keys)) != $keys_checksum ) {
-            $apbct->data['js_keys'] = $keys;
-            // $apbct->saveData();
-        }
-
-        $apbct->saveData();
+        $key = apbct_get_daily_js_key();
     }
 
     return $key;
+}
+
+/**
+ * Get daily JS key. It's calculated, not stored: HMAC of the date and the site secret.
+ *
+ * @param int $days_ago
+ *
+ * @return string
+ */
+function apbct_get_daily_js_key($days_ago = 0)
+{
+    global $apbct;
+
+    return hash_hmac('sha256', gmdate('Y-m-d', time() - $days_ago * 86400), $apbct->salt . $apbct->api_key);
+}
+
+/**
+ * Check if the key is one of the daily JS keys for the last N days
+ *
+ * @param string $js_key
+ *
+ * @return bool
+ */
+function apbct_is_daily_js_key_valid($js_key)
+{
+    global $apbct;
+
+    if ( ! is_string($js_key) || $js_key === '' ) {
+        return false;
+    }
+
+    $days = max(1, (int) $apbct->data['js_keys_store_days']);
+    for ( $i = 0; $i < $days; $i++ ) {
+        if ( hash_equals(apbct_get_daily_js_key($i), $js_key) ) {
+            return true;
+        }
+    }
+
+    return false;
 }
 
 /**
