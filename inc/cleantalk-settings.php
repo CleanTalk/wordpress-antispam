@@ -2465,6 +2465,17 @@ function apbct_settings__validate($incoming_settings)
     }
 
     /**
+     * -- Fixed cookies type of the "Auto" mode is reset only on explicit change of the setting --
+     */
+    if (
+        isset($incoming_settings['data__set_cookies']) &&
+        (string) $incoming_settings['data__set_cookies'] !== (string) $apbct->settings['data__set_cookies']
+    ) {
+        $apbct->data['cookies_type_auto'] = '';
+        $apbct->saveData();
+    }
+
+    /**
      * -- SFW rules --
      */
 

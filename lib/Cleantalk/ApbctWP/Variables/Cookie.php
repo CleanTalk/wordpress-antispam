@@ -41,6 +41,10 @@ class Cookie extends \Cleantalk\Variables\Cookie
                     if ( empty($value) && isset($_COOKIE[$name]) ) {
                         $value = $this->getAndSanitize(urldecode($_COOKIE[$name]));
                     }
+                    // The cookies type could be changed after the page was rendered, read NoCookie data too
+                    if ( empty($value) ) {
+                        $value = NoCookie::get($name);
+                    }
                     break;
                 case 'none':
                     if ( static::$force_alt_cookies_global || in_array($name, static::$force_to_use_alternative_cookies, true) ) {
@@ -60,6 +64,10 @@ class Cookie extends \Cleantalk\Variables\Cookie
                         }
                     } else {
                         $value = NoCookie::get($name);
+                    }
+                    // The cookies type could be changed after the page was rendered, read alternative cookies too
+                    if ( empty($value) ) {
+                        $value = AltSessions::get($name);
                     }
                     break;
                 default:
