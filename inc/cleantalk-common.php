@@ -1600,15 +1600,20 @@ function apbct_check_post_for_no_cookie_data($data = array(), $level = 0, $array
 
     $array = empty($data) ? $_POST : $data;
 
-    //recursion limit
-    if ( $level > 5 ) {
+    //recursion limit: the mapping length must not exceed 5, see apbct_filter_post_no_cookie_data()
+    if ( $level >= 5 ) {
         return false;
     }
     foreach ( $array as $key => $value ) {
         if ( is_array($value) ) {
-            $array_mapping[] = $key;
-            $level++;
-            return apbct_check_post_for_no_cookie_data($value, $level, $array_mapping);
+            if ( empty($value) ) {
+                continue;
+            }
+            $result = apbct_check_post_for_no_cookie_data($value, $level + 1, array_merge($array_mapping, array($key)));
+            if ( is_array($result) && $result['data'] !== false ) {
+                return $result;
+            }
+            continue;
         }
 
         if ( strpos((string)$key, 'ct_no_cookie_hidden_field') !== false || strpos($value, '_ct_no_cookie_data_') !== false ) {
