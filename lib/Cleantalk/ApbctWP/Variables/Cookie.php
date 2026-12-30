@@ -81,6 +81,10 @@ class Cookie extends \Cleantalk\Variables\Cookie
                             $value = $this->getAndSanitize(urldecode($_COOKIE[$name]));
                         }
                     }
+                    // Fallback to the data came from the hidden field
+                    if ( empty($value) ) {
+                        $value = NoCookie::get($name);
+                    }
             }
 
             // Remember for further calls

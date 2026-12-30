@@ -1763,7 +1763,7 @@ function apbct_form__get_no_cookie_data($preprocessed_data = null, $need_filter 
     if ( $need_filter && !empty($no_cookie_data['mapping']) ) {
         apbct_filter_post_no_cookie_data($no_cookie_data['mapping']);
     }
-    if ( $no_cookie_data && !empty($no_cookie_data['data']) && $apbct->data['cookies_type'] === 'none' ) {
+    if ( $no_cookie_data && !empty($no_cookie_data['data']) ) {
         $flag = \Cleantalk\ApbctWP\Variables\NoCookie::setDataFromHiddenField($no_cookie_data['data']);
     }
     //set a flag of success

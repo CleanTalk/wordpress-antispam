@@ -693,11 +693,6 @@ function ct_add_hidden_fields(
         return false;
     }
 
-    // Return false if cookie mode is ON
-    if ( $apbct->settings['data__set_cookies'] == 1 ) {
-        return false;
-    }
-
     $ct_checkjs_key = ct_get_checkjs_value();
     $field_id_hash  = md5((string)rand(0, 1000));
 
