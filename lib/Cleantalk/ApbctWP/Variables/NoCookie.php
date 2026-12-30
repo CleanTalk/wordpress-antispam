@@ -65,12 +65,19 @@ class NoCookie
     public static function setDataFromHiddenField($data)
     {
         if ( !empty($data) && is_string($data)) {
+            // decode url-encoded value once
+            if (strpos($data, '%') !== false) {
+                $data = rawurldecode($data);
+            }
             // remove noise if exists
-            $delimiters = ['_ct_no_cookie_data_', '%', '&'];
-            foreach ($delimiters as $delimiter) {
+            $noise_start_on = strpos($data, '_ct_no_cookie_data_');
+            if ($noise_start_on !== false) {
+                $data = substr($data, $noise_start_on);
+            }
+            foreach (['%', '&'] as $delimiter) {
                 $noise_start_on = strpos($data, $delimiter);
                 if ($noise_start_on !== false) {
-                    $data = substr($data, $noise_start_on);
+                    $data = substr($data, 0, $noise_start_on);
                 }
             }
             //delete sign of no cookie raw data

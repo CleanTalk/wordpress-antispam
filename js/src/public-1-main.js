@@ -3088,6 +3088,18 @@ async function apbct_ready() {
         ctSetCookie('ct_checkjs', ctPublic.ct_checkjs_key);
     }
 
+    // Restore the ct_checkjs cookie before the form submit if it is missing
+    if (ctPublicFunctions.data__cookies_type === 'native') {
+        document.addEventListener('submit', function() {
+            if (!ctGetCookie(ctPublicFunctions.cookiePrefix + 'ct_checkjs')) {
+                const checkjsKey = apbctLocalStorage.get('ct_checkjs') || ctPublic.ct_checkjs_key;
+                if (checkjsKey) {
+                    ctSetCookie('ct_checkjs', checkjsKey);
+                }
+            }
+        }, true);
+    }
+
     new ApbctShowForbidden().prepareBlockForAjaxForms();
 
     // Try to get gathering if no worked bot-detector

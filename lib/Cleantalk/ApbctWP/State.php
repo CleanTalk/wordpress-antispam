@@ -154,6 +154,7 @@ class State extends \Cleantalk\Common\State
         'current_settings_template_name' => null,         // Loaded settings template name
         'ajax_type'                      => 'admin_ajax', // Ajax type - admin_ajax|REST
         'cookies_type'                   => 'native',     // Native / Alternative / None
+        'cookies_type_auto'              => '',           // Cookies type detected once in the "Auto" mode
 
         // Anti-Spam
         'spam_store_days'                => 15, // Days before delete comments from folder Spam
@@ -650,10 +651,12 @@ class State extends \Cleantalk\Common\State
                 $this->data['cookies_type'] = 'alternative';
                 break;
             case '3':
-                $this->data['cookies_type'] =
-                    ( $this->settings['data__set_cookies'] == 3 && $this->isAltSessionsRequired() )
-                        ? 'alternative'
-                        : 'none';
+                // Detected once and stored, reset only on explicit change of the setting
+                if ( empty($this->data['cookies_type_auto']) ) {
+                    $this->data['cookies_type_auto'] = $this->isAltSessionsRequired() ? 'alternative' : 'none';
+                    $this->saveData();
+                }
+                $this->data['cookies_type'] = $this->data['cookies_type_auto'];
                 break;
             default:
                 $this->data['cookies_type'] = 'none';

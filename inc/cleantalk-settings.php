@@ -2454,6 +2454,28 @@ function apbct_settings__validate($incoming_settings)
     }
 
     /**
+     * -- Fixed JS key type is reset only on explicit change of the setting --
+     */
+    if (
+        isset($incoming_settings['data__use_static_js_key']) &&
+        (string) $incoming_settings['data__use_static_js_key'] !== (string) $apbct->settings['data__use_static_js_key']
+    ) {
+        $apbct->data['cache_detected'] = 0;
+        $apbct->saveData();
+    }
+
+    /**
+     * -- Fixed cookies type of the "Auto" mode is reset only on explicit change of the setting --
+     */
+    if (
+        isset($incoming_settings['data__set_cookies']) &&
+        (string) $incoming_settings['data__set_cookies'] !== (string) $apbct->settings['data__set_cookies']
+    ) {
+        $apbct->data['cookies_type_auto'] = '';
+        $apbct->saveData();
+    }
+
+    /**
      * -- SFW rules --
      */
 

@@ -847,65 +847,79 @@ function ct_get_checkjs_value()
 {
     global $apbct;
 
-    // Use static JS keys
-    if ( $apbct->settings['data__use_static_js_key'] == 1 ) {
-        $key = hash('sha256', $apbct->api_key . ct_get_admin_email() . $apbct->salt);
-        // Auto detecting. Detected.
-    } elseif (
+    // Auto detecting. The key type is fixed in the site data once the cache is detected and is reset only explicitly.
+    if (
         $apbct->settings['data__use_static_js_key'] == -1 &&
-        (apbct_is_cache_plugins_exists() ||
-         (apbct_is_post() && isset($apbct->data['cache_detected']) && $apbct->data['cache_detected'] == 1)
-        )
+        empty($apbct->data['cache_detected']) &&
+        apbct_is_cache_plugins_exists()
     ) {
-        $key = hash('sha256', $apbct->api_key . ct_get_admin_email() . $apbct->salt);
-        if ( apbct_is_cache_plugins_exists() ) {
-            $apbct->data['cache_detected'] = 1;
-        }
-
-        $apbct->saveData();
-        // Using dynamic JS keys
-    } else {
-        $keys          = $apbct->data['js_keys'];
-        $keys_checksum = md5(json_encode($keys));
-
-        $key             = null;
-        $latest_key_time = 0;
-
-        foreach ( $keys as $k => $t ) {
-            if (!is_object($t)) {
-                // Removing key if it's to old
-                if ( time() - $t > $apbct->data['js_keys_store_days'] * 86400 * 7 ) {
-                    unset($keys[$k]);
-                    continue;
-                }
-
-                if ( $t > $latest_key_time ) {
-                    $latest_key_time = $t;
-                    $key             = $k;
-                }
-            } else {
-                $keys = array();
-            }
-        }
-
-        // Set new key if the latest key is too old
-        if ( time() - $latest_key_time > $apbct->data['js_key_lifetime'] ) {
-            $key        = rand();
-            $keys[$key] = time();
-        }
-
-        // Save keys if they were changed
-        if ( md5(json_encode($keys)) != $keys_checksum ) {
-            $apbct->data['js_keys'] = $keys;
-            // $apbct->saveData();
-        }
-
-        $apbct->data['cache_detected'] = 0;
-
+        $apbct->data['cache_detected'] = 1;
         $apbct->saveData();
     }
 
+    // Use static JS keys
+    if (
+        $apbct->settings['data__use_static_js_key'] == 1 ||
+        ($apbct->settings['data__use_static_js_key'] == -1 && ! empty($apbct->data['cache_detected']))
+    ) {
+        $key = apbct_get_static_js_key();
+        // Using dynamic JS keys
+    } else {
+        $key = apbct_get_daily_js_key();
+    }
+
     return $key;
+}
+
+/**
+ * Get daily JS key. It's calculated, not stored: HMAC of the date and the site secret.
+ *
+ * @param int $days_ago
+ *
+ * @return string
+ */
+function apbct_get_daily_js_key($days_ago = 0)
+{
+    global $apbct;
+
+    return hash_hmac('sha256', gmdate('Y-m-d', time() - $days_ago * 86400), $apbct->salt . $apbct->api_key);
+}
+
+/**
+ * Check if the key is one of the daily JS keys for the last N days
+ *
+ * @param string $js_key
+ *
+ * @return bool
+ */
+function apbct_is_daily_js_key_valid($js_key)
+{
+    global $apbct;
+
+    if ( ! is_string($js_key) || $js_key === '' ) {
+        return false;
+    }
+
+    $days = max(1, (int) $apbct->data['js_keys_store_days']);
+    for ( $i = 0; $i < $days; $i++ ) {
+        if ( hash_equals(apbct_get_daily_js_key($i), $js_key) ) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+/**
+ * Get static JS key
+ *
+ * @return string
+ */
+function apbct_get_static_js_key()
+{
+    global $apbct;
+
+    return hash('sha256', $apbct->api_key . ct_get_admin_email() . $apbct->salt);
 }
 
 function apbct_is_cache_plugins_exists($return_names = false)
@@ -1586,15 +1600,20 @@ function apbct_check_post_for_no_cookie_data($data = array(), $level = 0, $array
 
     $array = empty($data) ? $_POST : $data;
 
-    //recursion limit
-    if ( $level > 5 ) {
+    //recursion limit: the mapping length must not exceed 5, see apbct_filter_post_no_cookie_data()
+    if ( $level >= 5 ) {
         return false;
     }
     foreach ( $array as $key => $value ) {
         if ( is_array($value) ) {
-            $array_mapping[] = $key;
-            $level++;
-            return apbct_check_post_for_no_cookie_data($value, $level, $array_mapping);
+            if ( empty($value) ) {
+                continue;
+            }
+            $result = apbct_check_post_for_no_cookie_data($value, $level + 1, array_merge($array_mapping, array($key)));
+            if ( is_array($result) && $result['data'] !== false ) {
+                return $result;
+            }
+            continue;
         }
 
         if ( strpos((string)$key, 'ct_no_cookie_hidden_field') !== false || strpos($value, '_ct_no_cookie_data_') !== false ) {
@@ -1749,7 +1768,7 @@ function apbct_form__get_no_cookie_data($preprocessed_data = null, $need_filter 
     if ( $need_filter && !empty($no_cookie_data['mapping']) ) {
         apbct_filter_post_no_cookie_data($no_cookie_data['mapping']);
     }
-    if ( $no_cookie_data && !empty($no_cookie_data['data']) && $apbct->data['cookies_type'] === 'none' ) {
+    if ( $no_cookie_data && !empty($no_cookie_data['data']) ) {
         $flag = \Cleantalk\ApbctWP\Variables\NoCookie::setDataFromHiddenField($no_cookie_data['data']);
     }
     //set a flag of success
